@@ -3722,7 +3722,7 @@ SCIP_RETCODE SCIPlpExactLink(
    assert(lpexact != NULL);
    assert(blkmem != NULL);
 
-   SCIPsetDebugMsg(set, "flushing exact LP changes: old (%d cols, %d rows), nchgcols=%d, nchgrows=%d, firstchgcol=%d, firstchgrow=%d, new (%d cols, %d rows), flushed=%u\n",
+   SCIPsetDebugMsg(set, "linking exact LP changes: old (%d cols, %d rows), nchgcols=%d, nchgrows=%d, firstchgcol=%d, firstchgrow=%d, new (%d cols, %d rows), flushed=%u\n",
       lpexact->nlpicols, lpexact->nlpirows, lpexact->nchgcols, lpexact->nchgrows, lpexact->lpifirstchgcol, lpexact->lpifirstchgrow, lpexact->ncols, lpexact->nrows, lpexact->flushed);
 
    if( !lpexact->flushed )
@@ -3759,6 +3759,10 @@ SCIP_RETCODE SCIPlpExactLink(
 
          SCIP_CALL( rowExactLink(row, blkmem, set, eventqueue, lpexact) );
       }
+
+      /* mark the exact LP unsolved */
+      lpexact->solved = FALSE;
+      lpexact->lpsolstat = SCIP_LPSOLSTAT_NOTSOLVED;
 
       checkLinks(lpexact);
    }
