@@ -570,7 +570,6 @@ SCIP_RETCODE performRationalPresolving(
          SCIPverbMessage(scip, SCIP_VERBLEVEL_HIGH, NULL,
                "   (%.1fs) MILP presolver detected infeasibility\n",
                SCIPgetSolvingTime(scip));
-         SCIPmatrixFree(scip, &matrix);
          return SCIP_OKAY;
       case PresolveStatus::kUnbndOrInfeas:
       case PresolveStatus::kUnbounded:
@@ -578,7 +577,6 @@ SCIP_RETCODE performRationalPresolving(
          SCIPverbMessage(scip, SCIP_VERBLEVEL_HIGH, NULL,
                "   (%.1fs) MILP presolver detected unboundedness\n",
                SCIPgetSolvingTime(scip));
-         SCIPmatrixFree(scip, &matrix);
          return SCIP_OKAY;
       case PresolveStatus::kUnchanged:
          *result = SCIP_DIDNOTFIND;
@@ -587,7 +585,6 @@ SCIP_RETCODE performRationalPresolving(
          SCIPverbMessage(scip, SCIP_VERBLEVEL_HIGH, NULL,
                "   (%.1fs) MILP presolver found nothing\n",
                SCIPgetSolvingTime(scip));
-         SCIPmatrixFree(scip, &matrix);
          return SCIP_OKAY;
       case PresolveStatus::kReduced:
          data->lastncols = problem.getNCols();
@@ -1053,10 +1050,6 @@ SCIP_RETCODE performRationalPresolving(
       SCIPgetSolvingTime(scip), presolve.getStatistics().nrounds, *naggrvars - oldnaggrvars,
       *nfixedvars - oldnfixedvars, *nchgbds - oldnchgbds);
 
-   /* free the matrix */
-   assert(initialized);
-   SCIPmatrixFree(scip, &matrix);
-
    return SCIP_OKAY;
 }
 #endif
@@ -1122,7 +1115,6 @@ SCIP_RETCODE performRealPresolving(
          SCIPverbMessage(scip, SCIP_VERBLEVEL_HIGH, NULL,
                "   (%.1fs) MILP presolver detected infeasibility\n",
                SCIPgetSolvingTime(scip));
-         SCIPmatrixFree(scip, &matrix);
          return SCIP_OKAY;
       case PresolveStatus::kUnbndOrInfeas:
       case PresolveStatus::kUnbounded:
@@ -1130,7 +1122,6 @@ SCIP_RETCODE performRealPresolving(
          SCIPverbMessage(scip, SCIP_VERBLEVEL_HIGH, NULL,
                "   (%.1fs) MILP presolver detected unboundedness\n",
                SCIPgetSolvingTime(scip));
-         SCIPmatrixFree(scip, &matrix);
          return SCIP_OKAY;
       case PresolveStatus::kUnchanged:
          *result = SCIP_DIDNOTFIND;
@@ -1139,7 +1130,6 @@ SCIP_RETCODE performRealPresolving(
          SCIPverbMessage(scip, SCIP_VERBLEVEL_HIGH, NULL,
                "   (%.1fs) MILP presolver found nothing\n",
                SCIPgetSolvingTime(scip));
-         SCIPmatrixFree(scip, &matrix);
          return SCIP_OKAY;
       case PresolveStatus::kReduced:
          data->lastncols = problem.getNCols();
@@ -1193,7 +1183,6 @@ SCIP_RETCODE performRealPresolving(
       SCIPverbMessage(scip, SCIP_VERBLEVEL_HIGH, NULL,
             "   (%.1fs) MILP presolver detected infeasibility\n",
             SCIPgetSolvingTime(scip));
-      SCIPmatrixFree(scip, &matrix);
       return SCIP_OKAY;
    }
 
@@ -1594,10 +1583,6 @@ SCIP_RETCODE performRealPresolving(
       SCIPgetSolvingTime(scip), presolve.getStatistics().nrounds, *naggrvars - oldnaggrvars,
       *nfixedvars - oldnfixedvars, *nchgbds - oldnchgbds);
 
-   /* free the matrix */
-   assert(initialized);
-   SCIPmatrixFree(scip, &matrix);
-
    return SCIP_OKAY;
 }
 
@@ -1664,15 +1649,12 @@ SCIP_DECL_PRESOLEXEC(presolExecMILP)
        nconss > data->lastnrows * 0.85 )
       return SCIP_OKAY;
 
-   SCIP_CALL( SCIPmatrixCreate(scip, &matrix, TRUE, &initialized, &complete, &infeasible,
-      naddconss, ndelconss, nchgcoefs, nchgbds, nfixedvars) );
+   SCIP_CALL( SCIPmatrixGetCached(scip, TRUE, &initialized, &complete, &infeasible,
+      naddconss, ndelconss, nchgcoefs, nchgbds, nfixedvars, &matrix) );
 
    /* if infeasibility was detected during matrix creation, return here */
    if( infeasible )
    {
-      if( initialized )
-         SCIPmatrixFree(scip, &matrix);
-
       *result = SCIP_CUTOFF;
       return SCIP_OKAY;
    }
@@ -1682,9 +1664,6 @@ SCIP_DECL_PRESOLEXEC(presolExecMILP)
    {
       data->lastncols = 0;
       data->lastnrows = 0;
-
-      if( initialized )
-         SCIPmatrixFree(scip, &matrix);
 
       return SCIP_OKAY;
    }

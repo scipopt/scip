@@ -39,6 +39,7 @@
 #include "scip/type_var.h"
 #include "scip/type_prob.h"
 #include "scip/type_cons.h"
+#include "scip/type_matrix.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -96,6 +97,12 @@ struct SCIP_Prob
    SCIP_Bool             permuted;           /**< TRUE iff the problem is already permuted */
    SCIP_Bool             consschecksorted;   /**< TRUE if the constraints are sorted according to check priority */
    SCIP_Bool             conscompression;    /**< TRUE for problems for which constraint compression on a set of fixed variables is desired */
+
+   /* MATRIX CACHE (transformed problem only) */
+   SCIP_MATRIX*          matrix;             /**< cached constraint matrix, or NULL */
+   SCIP_MATRIXSIGNATURE* matrixsig;          /**< change signature at build time, or NULL */
+   SCIP_Bool             matrixvalid;        /**< is the cached matrix valid? */
+   SCIP_Bool             matrixcomplete;     /**< was the cached matrix built as a complete matrix? */
 };
 
 #ifdef __cplusplus

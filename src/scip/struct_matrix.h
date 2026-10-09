@@ -43,6 +43,23 @@
 extern "C" {
 #endif
 
+/** change signature used to decide whether a cached matrix is still valid */
+struct SCIP_MatrixSignature
+{
+   int                   nvars;              /**< number of active variables */
+   int                   nconss;             /**< number of constraints */
+   int                   fixedvars;          /**< number of presolving fixings */
+   int                   aggrvars;           /**< number of presolving aggregations */
+   int                   chgvartypes;        /**< number of presolving variable type changes */
+   int                   chgbds;             /**< number of presolving bound changes */
+   int                   addholes;           /**< number of presolving hole additions */
+   int                   delconss;           /**< number of presolving constraint deletions */
+   int                   addconss;           /**< number of presolving constraint additions */
+   int                   upgdconss;          /**< number of presolving constraint upgrades */
+   int                   chgcoefs;           /**< number of presolving coefficient changes */
+   int                   chgsides;           /**< number of presolving side changes */
+};
+
 struct SCIP_MatrixValsExact
 {
    SCIP_RATIONAL**       lbexact;            /**< exact lower bound per variable */

@@ -892,6 +892,12 @@ SCIP_RETCODE presolveRound(
 
       SCIPdebugMsg(scip, "presolving callback returned result <%d>\n", result);
 
+      /* a successful presolving callback may have changed the model in a way the change signature does
+       * not capture; mark a cached matrix as stale so that it is rebuilt on the next request
+       */
+      if( result == SCIP_SUCCESS && scip->transprob != NULL )
+         scip->transprob->matrixvalid = FALSE;
+
       /* if we work off the exhaustive presolvers, we stop immediately if a reduction was found */
       if( (*timing == SCIP_PRESOLTIMING_EXHAUSTIVE) && !lastround && !SCIPisPresolveFinished(scip) )
       {
@@ -956,6 +962,12 @@ SCIP_RETCODE presolveRound(
             scip->branchcand) );
 
       SCIPdebugMsg(scip, "presolving callback returned with result <%d>\n", result);
+
+      /* a successful presolving callback may have changed the model in a way the change signature does
+       * not capture; mark a cached matrix as stale so that it is rebuilt on the next request
+       */
+      if( result == SCIP_SUCCESS && scip->transprob != NULL )
+         scip->transprob->matrixvalid = FALSE;
 
       /* if we work off the exhaustive presolvers, we stop immediately if a reduction was found */
       if( (*timing == SCIP_PRESOLTIMING_EXHAUSTIVE) && !lastround && !SCIPisPresolveFinished(scip) )
@@ -1081,6 +1093,12 @@ SCIP_RETCODE presolveRound(
             scip->branchcand) );
 
       SCIPdebugMsg(scip, "presolving callback return with result <%d>\n", result);
+
+      /* a successful presolving callback may have changed the model in a way the change signature does
+       * not capture; mark a cached matrix as stale so that it is rebuilt on the next request
+       */
+      if( result == SCIP_SUCCESS && scip->transprob != NULL )
+         scip->transprob->matrixvalid = FALSE;
 
       /* if we work off the exhaustive presolvers, we stop immediately if a reduction was found */
       if( (*timing == SCIP_PRESOLTIMING_EXHAUSTIVE) && !lastround && !SCIPisPresolveFinished(scip) )

@@ -41,6 +41,7 @@
 #include "scip/prob.h"
 #include "scip/pub_cons.h"
 #include "scip/pub_lp.h"
+#include "scip/pub_matrix.h"
 #include "scip/pub_message.h"
 #include "scip/pub_misc.h"
 #include "scip/pub_misc_sort.h"
@@ -344,6 +345,10 @@ SCIP_RETCODE SCIPprobCreate(
    (*prob)->permuted = FALSE;
    (*prob)->consschecksorted = FALSE;
    (*prob)->conscompression = FALSE;
+   (*prob)->matrix = NULL;
+   (*prob)->matrixsig = NULL;
+   (*prob)->matrixvalid = FALSE;
+   (*prob)->matrixcomplete = FALSE;
    (*prob)->objsense = SCIP_OBJSENSE_MINIMIZE;
    (*prob)->objoffset = 0.0;
    (*prob)->objscale = 1.0;
@@ -449,6 +454,11 @@ SCIP_RETCODE SCIPprobFree(
    assert(prob != NULL);
    assert(*prob != NULL);
    assert(set != NULL);
+
+   /* free a possibly cached constraint matrix before the problem data is destroyed */
+   if( (*prob)->matrix != NULL )
+      SCIPmatrixFree(set->scip, &(*prob)->matrix);
+   BMSfreeMemoryNull(&(*prob)->matrixsig);
 
    /* remove all constraints from the problem */
    while( (*prob)->nconss > 0 )

@@ -1382,15 +1382,12 @@ SCIP_DECL_PRESOLEXEC(presolExecTworowbnd)
    *result = SCIP_DIDNOTFIND;
 
    matrix = NULL;
-   SCIP_CALL( SCIPmatrixCreate(scip, &matrix, TRUE, &initialized, &complete, &infeasible,
-      naddconss, ndelconss, nchgcoefs, nchgbds, nfixedvars) );
+   SCIP_CALL( SCIPmatrixGetCached(scip, TRUE, &initialized, &complete, &infeasible,
+      naddconss, ndelconss, nchgcoefs, nchgbds, nfixedvars, &matrix) );
 
    /* if infeasibility was detected during matrix creation, return here */
    if( infeasible )
    {
-      if( initialized )
-         SCIPmatrixFree(scip, &matrix);
-
       *result = SCIP_CUTOFF;
       return SCIP_OKAY;
    }
@@ -1403,7 +1400,6 @@ SCIP_DECL_PRESOLEXEC(presolExecTworowbnd)
 
    if( nrows <= 1 )
    {
-      SCIPmatrixFree(scip, &matrix);
       return SCIP_OKAY;
    }
 
@@ -1641,8 +1637,6 @@ SCIP_DECL_PRESOLEXEC(presolExecTworowbnd)
    SCIPfreeBlockMemoryArray(scip, &hashlistpm, listsizepm);
    SCIPfreeBlockMemoryArray(scip, &hashlistmm, listsizemm);
    SCIPfreeBlockMemoryArray(scip, &hashlistpp, listsizepp);
-
-   SCIPmatrixFree(scip, &matrix);
 
    return SCIP_OKAY;
 }
