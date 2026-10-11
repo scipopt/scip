@@ -41,6 +41,14 @@ Performance improvements
   hold up the other solvers
 - restarts based on tree size estimation are no longer capped at one; each additional restart becomes harder to trigger than the last
 - spend a smaller part of the LP iterations on strong branching as long as only few restarts have been performed
+- the constraint matrix computed by several presolvers is now stored on the transformed problem and reused across
+  presolvers, instead of being rebuilt from scratch by each presolver; it is rebuilt only when the model has changed
+
+Fixed bugs
+----------
+
+- presolving statistics now count the coefficient and side changes made when linear constraints are scaled during
+  presolving (normalizeCons()); previously such scaling was not counted in the number of changed coefficients and sides
 
 Interface changes
 -----------------
@@ -87,6 +95,9 @@ Interface changes
 - new method SCIPsyncstoreGetWinnerStatus() to get the terminal status of the winning concurrent solver
 - new method SCIPextractBendersIISMasterSolution() can be called to identify an irreducible master solution that achieves the same subproblem result, i.e. infeasible or feasible with the same objective.
 - new method SCIPgetProbvarBinary() and SCIPgetProbvarsBinary()	as interfaces to SCIPvarGetProbvarBinary()/SCIPvarsGetProbvarBinary()
+- added SCIPmatrixGetCached() to obtain the constraint matrix of the transformed problem, reusing a previously
+  built matrix if the model has not changed since the last call
+- added SCIPmatrixInvalidate() to invalidate and free the cached constraint matrix of the transformed problem
 
 ### New parameters
 
