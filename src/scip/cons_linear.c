@@ -3998,12 +3998,15 @@ static
 SCIP_RETCODE scaleCons(
    SCIP*                 scip,               /**< SCIP data structure */
    SCIP_CONS*            cons,               /**< linear constraint to scale */
-   SCIP_Real             scalar              /**< value to scale constraint with */
+   SCIP_Real             scalar,             /**< value to scale constraint with */
+   int*                  nchgcoefs,          /**< pointer to count number of changed coefficients, or NULL */
+   int*                  nchgsides           /**< pointer to count number of changed sides, or NULL */
    )
 {
    SCIP_CONSDATA* consdata;
    SCIP_Real newval;
    SCIP_Real absscalar;
+   int nvars;
    int i;
 
    assert(scip != NULL);
@@ -4022,6 +4025,8 @@ SCIP_RETCODE scaleCons(
 
       return SCIP_OKAY;
    }
+
+   nvars = consdata->nvars;
 
    /* scale the coefficients */
    for( i = consdata->nvars - 1; i >= 0; --i )
@@ -4082,6 +4087,12 @@ SCIP_RETCODE scaleCons(
    consdataInvalidateActivities(consdata);
    consdata->cliquesadded = FALSE;
    consdata->implsadded = FALSE;
+
+   /* all coefficients were rescaled (some possibly deleted) and the sides changed */
+   if( nchgcoefs != NULL )
+      (*nchgcoefs) += nvars;
+   if( nchgsides != NULL )
+      (*nchgsides)++;
 
    return SCIP_OKAY;
 }
@@ -4151,7 +4162,9 @@ static
 SCIP_RETCODE normalizeCons(
    SCIP*                 scip,               /**< SCIP data structure */
    SCIP_CONS*            cons,               /**< linear constraint to normalize */
-   SCIP_Bool*            infeasible          /**< pointer to store whether infeasibility was detected */
+   SCIP_Bool*            infeasible,         /**< pointer to store whether infeasibility was detected */
+   int*                  nchgcoefs,          /**< pointer to count number of changed coefficients, or NULL */
+   int*                  nchgsides           /**< pointer to count number of changed sides, or NULL */
    )
 {
    SCIP_CONSDATA* consdata;
@@ -4233,7 +4246,7 @@ SCIP_RETCODE normalizeCons(
       {
          SCIPdebugMsg(scip, "divide linear constraint with %g, because all coefficients are in absolute value the same\n", maxabsval);
          SCIPdebugPrintCons(scip, cons, NULL);
-         SCIP_CALL( scaleCons(scip, cons, scalar) );
+         SCIP_CALL( scaleCons(scip, cons, scalar, nchgcoefs, nchgsides) );
 
          /* get new consdata information, because scaleCons() might have deleted variables */
          vals = consdata->vals;
@@ -4333,7 +4346,7 @@ SCIP_RETCODE normalizeCons(
       /* scale the constraint with -1 */
       SCIPdebugMsg(scip, "multiply linear constraint with -1.0\n");
       SCIPdebugPrintCons(scip, cons, NULL);
-      SCIP_CALL( scaleCons(scip, cons, -1.0) );
+      SCIP_CALL( scaleCons(scip, cons, -1.0, nchgcoefs, nchgsides) );
 
       /* scalecons() can delete variables, but scaling with -1 should not do that */
       assert(nvars == consdata->nvars);
@@ -4380,7 +4393,7 @@ SCIP_RETCODE normalizeCons(
       /* scale the constraint with the smallest common multiple of all denominators */
       SCIPdebugMsg(scip, "scale linear constraint with %" SCIP_LONGINT_FORMAT " to make coefficients integral\n", scm);
       SCIPdebugPrintCons(scip, cons, NULL);
-      SCIP_CALL( scaleCons(scip, cons, (SCIP_Real)scm) );
+      SCIP_CALL( scaleCons(scip, cons, (SCIP_Real)scm, nchgcoefs, nchgsides) );
 
       if( consdata->validmaxabsval )
       {
@@ -4444,7 +4457,7 @@ SCIP_RETCODE normalizeCons(
          /* divide the constraint by the greatest common divisor of the coefficients */
          SCIPdebugMsg(scip, "divide linear constraint by greatest common divisor %" SCIP_LONGINT_FORMAT "\n", gcd);
          SCIPdebugPrintCons(scip, cons, NULL);
-         SCIP_CALL( scaleCons(scip, cons, 1.0/(SCIP_Real)gcd) );
+         SCIP_CALL( scaleCons(scip, cons, 1.0/(SCIP_Real)gcd, nchgcoefs, nchgsides) );
 
          if( consdata->validmaxabsval )
          {
@@ -11012,7 +11025,9 @@ SCIP_RETCODE aggregateVariables(
    SCIP_CONS*            cons,               /**< linear constraint */
    SCIP_Bool*            cutoff,             /**< pointer to store TRUE, if a cutoff was found */
    int*                  nfixedvars,         /**< pointer to count number of fixed variables */
-   int*                  naggrvars           /**< pointer to count number of aggregated variables */
+   int*                  naggrvars,          /**< pointer to count number of aggregated variables */
+   int*                  nchgcoefs,          /**< pointer to count number of changed coefficients, or NULL */
+   int*                  nchgsides           /**< pointer to count number of changed sides, or NULL */
    )
 {  /*lint --e{715}*/
    SCIP_CONSDATA* consdata;
@@ -11156,7 +11171,7 @@ SCIP_RETCODE aggregateVariables(
             return SCIP_OKAY;
          }
 
-         SCIP_CALL( normalizeCons(scip, cons, &infeasible) );
+         SCIP_CALL( normalizeCons(scip, cons, &infeasible, nchgcoefs, nchgsides) );
 
          if( infeasible )
          {
@@ -11417,7 +11432,7 @@ SCIP_RETCODE simplifyInequalities(
     */
    consdata->normalized = FALSE;
 
-   SCIP_CALL( normalizeCons(scip, cons, infeasible) );
+   SCIP_CALL( normalizeCons(scip, cons, infeasible, nchgcoefs, nchgsides) );
    assert(nvars == consdata->nvars);
 
    if( *infeasible )
@@ -11790,7 +11805,7 @@ SCIP_RETCODE simplifyInequalities(
 
          oldcoef = vals[w];
 
-         SCIP_CALL( normalizeCons(scip, cons, infeasible) );
+         SCIP_CALL( normalizeCons(scip, cons, infeasible, nchgcoefs, nchgsides) );
          assert(vars == consdata->vars);
          assert(vals == consdata->vals);
          assert(w < consdata->nvars);
@@ -12020,7 +12035,7 @@ SCIP_RETCODE simplifyInequalities(
 
             if( !notchangable )
             {
-               SCIP_CALL( normalizeCons(scip, cons, infeasible) );
+               SCIP_CALL( normalizeCons(scip, cons, infeasible, nchgcoefs, nchgsides) );
                assert(vars == consdata->vars);
                assert(vals == consdata->vals);
 
@@ -12265,7 +12280,7 @@ SCIP_RETCODE simplifyInequalities(
          }
       }
 
-      SCIP_CALL( normalizeCons(scip, cons, infeasible) );
+      SCIP_CALL( normalizeCons(scip, cons, infeasible, nchgcoefs, nchgsides) );
       assert(vars == consdata->vars);
       assert(vals == consdata->vals);
 
@@ -12528,7 +12543,7 @@ SCIP_RETCODE simplifyInequalities(
       ++(*nchgcoefs);
 
       /* now constraint can be normalized, might be directly done by dividing it by the gcd */
-      SCIP_CALL( normalizeCons(scip, cons, infeasible) );
+      SCIP_CALL( normalizeCons(scip, cons, infeasible, nchgcoefs, nchgsides) );
       assert(vars == consdata->vars);
       assert(vals == consdata->vals);
 
@@ -12574,6 +12589,7 @@ SCIP_RETCODE aggregateConstraints(
    int                   diffidx1minus0weight, /**< variable weight sum of variables in cons1, that don't appear in cons0 */
    SCIP_Real             maxaggrnormscale,   /**< maximal allowed relative gain in maximum norm for constraint aggregation */
    int*                  nchgcoefs,          /**< pointer to count the number of changed coefficients */
+   int*                  nchgsides,          /**< pointer to count the number of changed sides */
    SCIP_Bool*            aggregated,         /**< pointer to store whether an aggregation was made */
    SCIP_Bool*            infeasible          /**< pointer to store whether infeasibility was detected */
    )
@@ -12842,7 +12858,7 @@ SCIP_RETCODE aggregateConstraints(
       /* copy the upgraded flag from the old cons0 to the new constraint */
       newconsdata->upgraded = consdata0->upgraded;
 
-      SCIP_CALL( normalizeCons(scip, newcons, infeasible) );
+      SCIP_CALL( normalizeCons(scip, newcons, infeasible, nchgcoefs, nchgsides) );
 
       /* check, if we really want to use the new constraint instead of the old one:
        * use the new one, if the maximum norm doesn't grow too much
@@ -13835,7 +13851,7 @@ SCIP_RETCODE preprocessConstraintPairs(
             /* W_c > W_1: try to aggregate  consdata0 := a * consdata0 + b * consdata1 */
             SCIP_CALL( aggregateConstraints(scip, cons0, cons1, commonidx0, commonidx1, diffidx0minus1, diffidx1minus0,
                   nvarscommon, commonidxweight, diffidx0minus1weight, diffidx1minus0weight, maxaggrnormscale,
-                  nchgcoefs, &aggregated, cutoff) );
+                  nchgcoefs, nchgsides, &aggregated, cutoff) );
 
             if( *cutoff )
                break;
@@ -13853,7 +13869,7 @@ SCIP_RETCODE preprocessConstraintPairs(
             /* W_c > W_0: try to aggregate  consdata1 := a * consdata1 + b * consdata0 */
             SCIP_CALL( aggregateConstraints(scip, cons1, cons0, commonidx1, commonidx0, diffidx1minus0, diffidx0minus1,
                   nvarscommon, commonidxweight, diffidx1minus0weight, diffidx0minus1weight, maxaggrnormscale,
-                  nchgcoefs, &aggregated, cutoff) );
+                  nchgcoefs, nchgsides, &aggregated, cutoff) );
 
             if( *cutoff )
                break;
@@ -16324,7 +16340,7 @@ SCIP_DECL_CONSPRESOL(consPresolLinear)
          consdata->presolved = TRUE;
          SCIP_CALL( SCIPunmarkConsPropagate(scip, cons) );
 
-         SCIP_CALL( normalizeCons(scip, cons, &infeasible) );
+         SCIP_CALL( normalizeCons(scip, cons, &infeasible, nchgcoefs, nchgsides) );
 
          if( infeasible )
          {
@@ -16447,7 +16463,7 @@ SCIP_DECL_CONSPRESOL(consPresolLinear)
          /* aggregation variable in equations */
          if( conshdlrdata->aggregatevariables )
          {
-            SCIP_CALL( aggregateVariables(scip, cons, &cutoff, nfixedvars, naggrvars) );
+            SCIP_CALL( aggregateVariables(scip, cons, &cutoff, nfixedvars, naggrvars, nchgcoefs, nchgsides) );
             if( cutoff )
                break;
          }
@@ -18672,7 +18688,7 @@ SCIP_RETCODE SCIPupgradeConsLinear(
       }
    }
 
-   SCIP_CALL( normalizeCons(scip, cons, &infeasible) );
+   SCIP_CALL( normalizeCons(scip, cons, &infeasible, NULL, NULL) );
 
    /* normalizeCons() can only detect infeasibility when scaling with the gcd. in that case, the scaling was
     * skipped and we hope that the infeasibility gets detected later again.
