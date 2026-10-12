@@ -71,6 +71,7 @@
 #include "scip/pub_compr.h"
 #include "scip/pub_cons.h"
 #include "scip/pub_heur.h"
+#include "scip/pub_matrix.h"
 #include "scip/pub_message.h"
 #include "scip/pub_misc.h"
 #include "scip/pub_misc_select.h"
@@ -611,6 +612,9 @@ SCIP_RETCODE exitPresolve(
    SCIP_CALL( SCIPprobExitPresolve(scip->transprob,  scip->set) );
    assert(BMSgetNUsedBufferMemory(SCIPbuffer(scip)) == nusedbuffers);
    assert(BMSgetNUsedBufferMemory(SCIPcleanbuffer(scip)) == nusedcleanbuffers);
+
+   /* the cached matrix is only used during presolving */
+   SCIPmatrixInvalidate(scip);
 
    if( !solved )
    {
