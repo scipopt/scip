@@ -51,6 +51,7 @@
 #include "scip/stat.h"
 #include "scip/struct_cons.h"
 #include "scip/struct_lp.h"
+#include "scip/struct_matrix.h"
 #include "scip/struct_prob.h"
 #include "scip/struct_set.h"
 #include "scip/struct_stat.h"
@@ -458,7 +459,7 @@ SCIP_RETCODE SCIPprobFree(
    /* free a possibly cached constraint matrix before the problem data is destroyed */
    if( (*prob)->matrix != NULL )
       SCIPmatrixFree(set->scip, &(*prob)->matrix);
-   BMSfreeMemoryNull(&(*prob)->matrixsig);
+   BMSfreeBlockMemoryNull(blkmem, &(*prob)->matrixsig);
 
    /* remove all constraints from the problem */
    while( (*prob)->nconss > 0 )

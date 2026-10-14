@@ -70,8 +70,6 @@ struct SCIP_MatrixValsExact
    SCIP_RATIONAL**       rowmatvalexact;     /**< exact coefficients in column major format */
    SCIP_RATIONAL**       minacivityexact;    /**< exact min activity per row */
    SCIP_RATIONAL**       maxacivityexact;    /**< exact max activity per row */
-   int                   buffersize;         /**< necessary because rational buffer arrays need to be freed with a size */
-   int                   buffersizenconss;   /**< necessary because rational buffer arrays need to be freed with a size */
 };
 
 /** constraint matrix data structure in column and row major format */
@@ -102,6 +100,8 @@ struct SCIP_Matrix
 
    SCIP_Bool*            isrhsinfinite;      /**< is right hand side infinity */
    int                   nnonzs;             /**< sparsity counter */
+   int                   nnonzsalloc;        /**< allocated number of nonzero slots (upper bound for nnonzs) */
+   int                   nconssalloc;        /**< allocated number of constraint slots (constraints at matrix creation) */
    SCIP_Real*            minactivity;        /**< min activity per row */
    SCIP_Real*            maxactivity;        /**< max activity per row */
    int*                  minactivityneginf;  /**< min activity negative infinity counter */
