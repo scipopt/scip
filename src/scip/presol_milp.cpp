@@ -453,8 +453,9 @@ SCIP_RETCODE setupPresolve(
          probing->set_max_badge_size( data->maxbadgesizepar );
       }
 #if PAPILO_APIVERSION >= 12
-      // TODO: enable this after performance test. On MIPLIB this brought 3% on instances with cliques.
-      probing->set_numcliquefails(0);
+      probing->set_numcliquefails(3);
+      probing->set_initialbatchsize(4);
+      probing->set_ratiocoveredcliquevars(10);
 #endif
       presolve.addPresolveMethod( uptr( probing ) );
 #else
