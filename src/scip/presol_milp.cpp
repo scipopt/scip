@@ -118,6 +118,7 @@ SCIP_RETCODE SCIPincludePresolMILP(
 
 /** general settings for PaPILO */
 #define DEFAULT_THREADS            1         /**< maximum number of threads presolving may use (0: automatic) */
+#define DEFAULT_APPLYRESULTSIMMEDIATELY TRUE /**< should reductions be applied immediately when PaPILO runs on one thread? */
 #define DEFAULT_ABORTFAC_EXHAUSTIVE 0.0008   /**< the abort factor for exhaustive presolving in PAPILO */
 #define DEFAULT_ABORTFAC_MEDIUM    0.0008    /**< the abort factor for medium presolving in PAPILO */
 #define DEFAULT_ABORTFAC_FAST      0.0008    /**< the abort factor for fast presolving in PAPILO */
@@ -187,6 +188,7 @@ struct SCIP_PresolMilpData
    SCIP_Bool enabledualinfer;                /**< should the dualinfer presolver be enabled within the presolve library? */
    SCIP_Bool enablemultiaggr;                /**< should the multi-aggregation presolver be enabled within the presolve library? */
    SCIP_Bool enableparallelrows;             /**< should the parallel rows presolver be enabled within the presolve library? */
+   SCIP_Bool applyresultsimmediately;        /**< should reductions be applied immediately when PaPILO runs on one thread? */
 #if PAPILO_APIVERSION >= 6
    SCIP_Bool enablecliquemerging;            /**< should the clique merging presolver be enabled within the presolve library? */
 #endif
@@ -384,6 +386,13 @@ SCIP_RETCODE setupPresolve(
 
    /* set number of threads to be used for presolve */
    presolve.getPresolveOptions().threads = data->threads;
+
+   /* when PaPILO runs on a single thread it can apply each presolver's reductions
+    * immediately instead of collecting them; switching this off makes a sequential
+    * run follow the same code path as a parallel one
+    */
+   presolve.getPresolveOptions().apply_results_immediately_if_run_sequentially =
+      data->applyresultsimmediately;
 
 #if PAPILO_VERSION_MAJOR > 2 || (PAPILO_VERSION_MAJOR == 2 && PAPILO_VERSION_MINOR >= 3)
    presolve.getPresolveOptions().maxrounds = data->internalmaxrounds;
@@ -1774,6 +1783,12 @@ SCIP_RETCODE SCIPincludePresolMILP(
 #else
    presoldata->threads = 1;
 #endif
+
+   SCIP_CALL( SCIPaddBoolParam(scip,
+         "presolving/" PRESOL_NAME "/applyresultsimmediately",
+         "should reductions be applied immediately when PaPILO runs on one thread? "
+         "(FALSE makes a sequential run follow the same path as a parallel one)",
+         &presoldata->applyresultsimmediately, FALSE, DEFAULT_APPLYRESULTSIMMEDIATELY, NULL, NULL) );
 
    SCIP_CALL( SCIPaddIntParam(scip,
          "presolving/" PRESOL_NAME "/maxfillinpersubstitution",
