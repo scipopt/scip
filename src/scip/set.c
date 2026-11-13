@@ -292,7 +292,8 @@
 #define SCIP_DEFAULT_LP_RESOLVEITERMIN     1000 /**< minimum number of iterations that are allowed for LP resolve */
 #define SCIP_DEFAULT_LP_SOLUTIONPOLISHING     3 /**< LP solution polishing method (0: disabled, 1: only root, 2: always, 3: auto) */
 #define SCIP_DEFAULT_LP_REFACTORINTERVAL      0 /**< LP refactorization interval (0: automatic) */
-#define SCIP_DEFAULT_LP_ALWAYSGETDUALS    FALSE /**< should the dual solution always be collected */
+#define SCIP_DEFAULT_LP_ALWAYSGETDUALS    FALSE /**< should the dual solution always be collected? */
+#define SCIP_DEFAULT_LP_OUTPUTADDEDROWS   FALSE /**< should the rows added to the LP be output for debugging? */
 
 /* NLP */
 
@@ -335,9 +336,9 @@
 #define SCIP_DEFAULT_MISC_SCALEOBJ         TRUE /**< should the objective function be scaled? */
 #define SCIP_DEFAULT_MISC_SHOWDIVINGSTATS FALSE /**< should detailed statistics for diving heuristics be shown? */
 
-#ifdef WITH_DEBUG_SOLUTION
+#if SCIP_HAS_DEBUG_SOLUTION
 #define SCIP_DEFAULT_MISC_DEBUGSOLUTION     "-" /**< path to a debug solution */
-#endif
+#endif /* SCIP_HAS_DEBUG_SOLUTION */
 
 /* Randomization */
 #define SCIP_DEFAULT_RANDOM_RANDSEEDSHIFT     0 /**< global shift of all random seeds in the plugins, this will have no impact on the permutation seed */
@@ -866,7 +867,7 @@ SCIP_DECL_PARAMCHGD(paramChgdEnableReopt)
    return retcode;
 }
 
-#ifdef SCIP_WITH_EXACTSOLVE
+#if SCIP_HAS_EXACTSOLVE
 /** information method for a parameter change of exact solving mode */
 static
 SCIP_DECL_PARAMCHGD(paramChgdExactSolve)
@@ -884,7 +885,7 @@ SCIP_DECL_PARAMCHGD(paramChgdExactSolve)
 
    return retcode;
 }
-#endif
+#endif /* SCIP_HAS_EXACTSOLVE */
 
 /** set parameters for reoptimization */
 SCIP_RETCODE SCIPsetSetReoptimizationParams(
@@ -2159,6 +2160,11 @@ SCIP_RETCODE SCIPsetCreate(
          "should the Farkas duals always be collected when an LP is found to be infeasible?",
          &(*set)->lp_alwaysgetduals, FALSE, SCIP_DEFAULT_LP_ALWAYSGETDUALS,
          NULL, NULL) );
+   SCIP_CALL( SCIPsetAddBoolParam(*set, messagehdlr, blkmem,
+         "lp/outputaddedrows",
+         "should the rows added to the LP be output for debugging?",
+         &(*set)->lp_outputaddedrows, FALSE, SCIP_DEFAULT_LP_OUTPUTADDEDROWS,
+         NULL, NULL) );
 
    /* NLP parameters */
    SCIP_CALL( SCIPsetAddStringParam(*set, messagehdlr, blkmem,
@@ -2307,13 +2313,13 @@ SCIP_RETCODE SCIPsetCreate(
          &(*set)->misc_referencevalue, FALSE, SCIP_DEFAULT_MISC_REFERENCEVALUE, SCIP_REAL_MIN, SCIP_REAL_MAX,
          NULL, NULL) );
 
-#ifdef WITH_DEBUG_SOLUTION
+#if SCIP_HAS_DEBUG_SOLUTION
    SCIP_CALL( SCIPsetAddStringParam(*set, messagehdlr, blkmem,
          "misc/debugsol",
          "path to a debug solution",
          &(*set)->misc_debugsol, FALSE, SCIP_DEFAULT_MISC_DEBUGSOLUTION,
          NULL, NULL) );
-#endif
+#endif /* SCIP_HAS_DEBUG_SOLUTION */
 
    /* randomization parameters */
    SCIP_CALL( SCIPsetAddIntParam(*set, messagehdlr, blkmem,
@@ -2978,7 +2984,7 @@ SCIP_RETCODE SCIPsetCreate(
          &(*set)->visual_objextern, FALSE, SCIP_DEFAULT_VISUAL_OBJEXTERN,
          NULL, NULL) );
 
-#ifdef SCIP_WITH_EXACTSOLVE
+#if SCIP_HAS_EXACTSOLVE
    /* exact SCIP parameters */
    SCIP_CALL( SCIPsetAddBoolParam(*set, messagehdlr, blkmem,
          "exact/enable",
@@ -3033,7 +3039,7 @@ SCIP_RETCODE SCIPsetCreate(
          "maximum size of the certificate file in MB (stop printing when reached)",
          &(*set)->certificate_maxfilesize, FALSE, (SCIP_Real)SCIP_DEFAULT_CERTIFICATE_MAXFILESIZE, 0.0, (SCIP_Real)SCIP_MEM_NOLIMIT,
          NULL, NULL) );
-#else
+#else /* !SCIP_HAS_EXACTSOLVE */
    /* if SCIP is built without support for exact solving, we initialize the values of the exact parameters, but do not
     * display the parameters to the SCIP user
     */
@@ -3049,7 +3055,7 @@ SCIP_RETCODE SCIPsetCreate(
    (*set)->exact_cutapproxmaxboundval = SCIP_DEFAULT_CUTAPPROXMAXBOUNDVAL;
    (*set)->certificate_filename = (char*)SCIP_DEFAULT_CERTIFICATE_FILENAME;
    (*set)->certificate_maxfilesize = (SCIP_Real)SCIP_DEFAULT_CERTIFICATE_MAXFILESIZE;
-#endif
+#endif /* SCIP_HAS_EXACTSOLVE */
 
    /* Reading parameters */
    SCIP_CALL( SCIPsetAddBoolParam(*set, messagehdlr, blkmem,
