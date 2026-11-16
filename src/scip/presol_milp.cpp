@@ -118,6 +118,7 @@ SCIP_RETCODE SCIPincludePresolMILP(
 
 /** general settings for PaPILO */
 #define DEFAULT_THREADS            1         /**< maximum number of threads presolving may use (0: automatic) */
+#define DEFAULT_NUMCLIQUEFAILS     3         /**< unsuccessful clique probing rounds before clique probing is skipped */
 #define DEFAULT_ABORTFAC_EXHAUSTIVE 0.0008   /**< the abort factor for exhaustive presolving in PAPILO */
 #define DEFAULT_ABORTFAC_MEDIUM    0.0008    /**< the abort factor for medium presolving in PAPILO */
 #define DEFAULT_ABORTFAC_FAST      0.0008    /**< the abort factor for fast presolving in PAPILO */
@@ -187,6 +188,9 @@ struct SCIP_PresolMilpData
    SCIP_Bool enabledualinfer;                /**< should the dualinfer presolver be enabled within the presolve library? */
    SCIP_Bool enablemultiaggr;                /**< should the multi-aggregation presolver be enabled within the presolve library? */
    SCIP_Bool enableparallelrows;             /**< should the parallel rows presolver be enabled within the presolve library? */
+#if PAPILO_APIVERSION >= 12
+   int numcliquefails;                       /**< unsuccessful clique probing rounds before clique probing is skipped (-1: disable clique probing) */
+#endif
 #if PAPILO_APIVERSION >= 6
    SCIP_Bool enablecliquemerging;            /**< should the clique merging presolver be enabled within the presolve library? */
 #endif
@@ -453,7 +457,7 @@ SCIP_RETCODE setupPresolve(
          probing->set_max_badge_size( data->maxbadgesizepar );
       }
 #if PAPILO_APIVERSION >= 12
-      probing->set_numcliquefails(3);
+      probing->set_numcliquefails(data->numcliquefails);
       probing->set_initialbatchsize(4);
       probing->set_ratiocoveredcliquevars(10);
 #endif
@@ -1773,6 +1777,14 @@ SCIP_RETCODE SCIPincludePresolMILP(
          &presoldata->threads, FALSE, DEFAULT_THREADS, 0, INT_MAX, NULL, NULL) );
 #else
    presoldata->threads = 1;
+#endif
+
+#if PAPILO_APIVERSION >= 12
+   SCIP_CALL( SCIPaddIntParam(scip,
+         "presolving/" PRESOL_NAME "/numcliquefails",
+         "unsuccessful clique probing rounds before clique probing is skipped "
+         "(-1: disable clique probing)",
+         &presoldata->numcliquefails, FALSE, DEFAULT_NUMCLIQUEFAILS, -1, INT_MAX, NULL, NULL) );
 #endif
 
    SCIP_CALL( SCIPaddIntParam(scip,
