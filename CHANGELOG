@@ -49,6 +49,7 @@ Fixed bugs
 - mark LP primal and dual feasible when ignoring instability if LP interface reports optimality
 - maintain cutoff bound when objective offset or scale changes especially to keep objective parallel constraints enforced
 - subdivide parallel edges of symmetry detection graphs, because they are not possibly correctly handled by graph automorphism tools
+- fixed wrong bookkeeping of expressions that have already been handled for detecting symmetries in cons_nonlinear
 
 Examples and applications
 -------------------------
