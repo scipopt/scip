@@ -10789,8 +10789,8 @@ SCIP_RETCODE tryAddGadgetSquaredDifference(
          if( !var1found && powvars[j] == prodvars[cnt - 2] )
          {
             SCIP_CALL( SCIPallocBlockMemory(scip, &exprpair2) );
-            exprpair->first = powexprs[j];
-            exprpair->second = sumexpr;
+            exprpair2->first = powexprs[j];
+            exprpair2->second = sumexpr;
 
             SCIP_CALL( SCIPhashtableInsert(handledexprs, (void*)exprpair2) );
             powexprused[j] = TRUE;
@@ -10799,8 +10799,8 @@ SCIP_RETCODE tryAddGadgetSquaredDifference(
          else if( !var2found && powvars[j] == prodvars[cnt - 1] )
          {
             SCIP_CALL( SCIPallocBlockMemory(scip, &exprpair2) );
-            exprpair->first = powexprs[j];
-            exprpair->second = sumexpr;
+            exprpair2->first = powexprs[j];
+            exprpair2->second = sumexpr;
 
             SCIP_CALL( SCIPhashtableInsert(handledexprs, (void*)exprpair2) );
             powexprused[j] = TRUE;
