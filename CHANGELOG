@@ -86,6 +86,9 @@ Fixed bugs
 - maintain constraints in cons_and, cons_logicor, cons_pseudoboolean, cons_setppc, cons_varbound, cons_xor, presol_boundshift, presol_redvub, and presol_milp if aggregations and multiaggregations are disabled or rejected
 - attempt early branching if any pricer sets stopearly and only declare abort in final pricing round
 - remove invalid transformation of given dual bound during presolving in SCIPupdateLocalDualbound()
+- include the exact objective offset of the original problem when recomputing the exact objective value
+- include the original objective offset when recomputing the exact objective value in SCIPsolRecomputeInternObjExact()
+- print the pseudo objective bound to the certificate if root LP was not solved
 
 Examples and applications
 -------------------------
