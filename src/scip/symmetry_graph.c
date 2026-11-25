@@ -1353,7 +1353,7 @@ SCIP_DECL_SORTINDCOMP(SYMsortEdgesByEndnodes)
    return SYMsortEdges(dataptr, ind1, ind2);
 }
 
-/** subdivides  parallel edges in a symmetry detection graph */
+/** subdivides parallel edges in a symmetry detection graph */
 static
 SCIP_RETCODE subdivideParallelEdges(
    SCIP*                 scip,               /**< SCIP data structure */
