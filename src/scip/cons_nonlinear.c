@@ -10509,7 +10509,7 @@ uint32_t exprPointerHash(
 {
    uintptr_t x = (uintptr_t)expr;
 
-#if UINTPTR_MAX > UINT32_MAX
+#if UINTPTR_MAX > UINT32_MAX /*lint !e30*/
    x ^= x >> 32;
 #endif
 
