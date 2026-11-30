@@ -1392,6 +1392,7 @@ SCIP_DECL_SEPAEXITSOL(sepaExitsolFlower)
    {
       SCIP_CALL( SCIPhypergraphFree(&sepadata->hypergraph) );
    }
+   sepadata->lastrun = -1;
 
    return SCIP_OKAY;
 }
