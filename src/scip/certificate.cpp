@@ -3191,8 +3191,14 @@ SCIP_RETCODE SCIPcertificatePrintUnsplitting(
 
       assert(nodedata->derindex_right < certificate->indexcounter - 1);
       assert(nodedata->derindex_left < certificate->indexcounter - 1);
-      assert(SCIPrationalIsGE(lowerbound, SCIPnodeGetLowerboundExact(node)));
-      assert(SCIPrationalIsGEReal(lowerbound, SCIPnodeGetLowerbound(node)));
+      /* the unsplit bound must be at least the bound derived for this node in the certificate; the lower bound of the
+       * node in the tree is only a valid reference if the node was not cut off, since then it is set to infinity
+       */
+      assert(SCIPrationalIsGE(lowerbound, nodedata->derbound_self));
+      assert(SCIPrationalIsInfinity(SCIPnodeGetLowerboundExact(node))
+         || SCIPrationalIsGE(lowerbound, SCIPnodeGetLowerboundExact(node)));
+      assert(SCIPsetIsInfinity(set, SCIPnodeGetLowerbound(node))
+         || SCIPrationalIsGEReal(lowerbound, SCIPnodeGetLowerbound(node)));
 
       SCIPcertificatePrintProofMessage(certificate, " { uns %d %d  %d %d  } -1\n", nodedata->derindex_left, nodedata->assumptionindex_left,
          nodedata->derindex_right, nodedata->assumptionindex_right);
