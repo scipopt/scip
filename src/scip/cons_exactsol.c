@@ -451,11 +451,13 @@ SCIP_DECL_CONSCHECK(consCheckExactSol)
    if( SCIPgetStage(scip) > SCIP_STAGE_SOLVING )
       return SCIP_OKAY;
 
+   /* skip exact check of inexact solution */
+   *result = SCIP_INFEASIBLE;
+
    /* if we are at a point where we can't dive exactly, buffer the solution and return */
    if( SCIPgetStage(scip) != SCIP_STAGE_SOLVING || !SCIPhasCurrentNodeLP(scip) || SCIPnodeGetType(SCIPgetCurrentNode(scip)) != SCIP_NODETYPE_FOCUSNODE )
    {
       SCIP_CALL( bufferSolution(scip, sol, conshdlrdata) );
-      *result = SCIP_INFEASIBLE;
       return SCIP_OKAY;
    }
 
@@ -474,7 +476,7 @@ SCIP_DECL_CONSCHECK(consCheckExactSol)
    /* check if solution is floating-point feasible */
    if( conshdlrdata->checkfpfeasibility )
    {
-      for( c = 0; c < nconsprob && *result == SCIP_FEASIBLE ; ++c )
+      for( c = 0; c < nconsprob; ++c )
       {
          SCIP_Real activity;
          SCIP_ROW* row;
@@ -489,12 +491,8 @@ SCIP_DECL_CONSCHECK(consCheckExactSol)
 
          /* check if the constraint is violated */
          if( SCIPisFeasLT(scip, activity, SCIProwGetLhs(row)) || SCIPisFeasGT(scip, activity, SCIProwGetRhs(row)) )
-            *result = SCIP_INFEASIBLE;
+            return SCIP_OKAY;
       }
-
-      /* do not continue for floating-point infeasible solutions */
-      if( *result == SCIP_INFEASIBLE )
-         return SCIP_OKAY;
    }
 
    /* first, check if we already tried a solution with this integer assignment */
@@ -505,7 +503,6 @@ SCIP_DECL_CONSCHECK(consCheckExactSol)
       SCIPdebug(SCIPprintSol(scip, sol, NULL, 0));
 
       solFreeAssignment(scip, &assignment);
-      *result = SCIP_INFEASIBLE;
 
       return SCIP_OKAY;
    }
@@ -532,10 +529,7 @@ SCIP_DECL_CONSCHECK(consCheckExactSol)
 
    /* stop if exact diving is not possible at this point in time (mostly if lp state is not clean) */
    if( !SCIPisExactDivePossible(scip) )
-   {
-      *result = SCIP_INFEASIBLE;
       return SCIP_OKAY;
-   }
 
    /* stop if the new solution does not improve the current upperbound sufficiently and the buffer is not full;
     * otherwise we continue by processing the buffer
@@ -546,10 +540,7 @@ SCIP_DECL_CONSCHECK(consCheckExactSol)
 
       multiplier = SCIPgetSolTransObj(scip, sol) > 0 ? 1 + conshdlrdata->minimprove : 1 - conshdlrdata->minimprove;
       if( !SCIPisLT(scip, multiplier * SCIPgetSolTransObj(scip, sol), SCIPgetUpperbound(scip)) )
-      {
-         *result = SCIP_INFEASIBLE;
          return SCIP_OKAY;
-      }
    }
 
    /* start exact diving and set global bounds of continuous variables */
