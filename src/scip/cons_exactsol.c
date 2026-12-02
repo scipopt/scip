@@ -582,9 +582,6 @@ SCIP_DECL_CONSCHECK(consCheckExactSol)
 
    while( conshdlrdata->nbufferedsols > 0 && !foundsol )
    {
-      /* reset reparation result */
-      *result = SCIP_FEASIBLE;
-
       /* best solution is last in solubuffer */
       worksol = conshdlrdata->solubuffer[conshdlrdata->nbufferedsols - 1];
 
@@ -600,6 +597,9 @@ SCIP_DECL_CONSCHECK(consCheckExactSol)
 
       SCIPdebugMessage("attempting to repair solution from heuristic %s with floating point objval %g \n",
          SCIPheurGetName(SCIPsolGetHeur(worksol)), SCIPgetSolTransObj(scip, worksol));
+
+      /* reset reparation result */
+      *result = SCIP_FEASIBLE;
 
       /* set the bounds of the variables: fixed for integral variables, global bounds for continuous ones */
       for( i = 0; i < nintegers; ++i )
