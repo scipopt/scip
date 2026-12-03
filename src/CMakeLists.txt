@@ -29,8 +29,12 @@ set(CMAKE_VISIBILITY_INLINES_HIDDEN 1)
 # Link-time optimization.
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ${SCIP_HAS_LTO})
    
-# Enforce also object libraries to have PIC.
-set(CMAKE_POSITION_INDEPENDENT_CODE ${BUILD_SHARED_LIBS})
+# We use object libraries to avoid double-compilation, e.g., for liblpi and libscip.
+# These do not have a sensible default value for position-independent code.
+# So unless the user sets it manually, we set CMAKE_POSITION_INDEPENDENT_CODE based on BUILD_SHARED_LIBS.
+if(NOT DEFINED CMAKE_POSITION_INDEPENDENT_CODE)
+   set(CMAKE_POSITION_INDEPENDENT_CODE ${BUILD_SHARED_LIBS})
+endif()
 
 # These will be publicly exposed to users of all libraries we generate.
 # Note that for object libraries we still import it privately.
