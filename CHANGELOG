@@ -94,6 +94,7 @@ Fixed bugs
 - unset solved status in SCIPlpExactLink() to maintain consistent exact LP state
 - reject floating-point solution in exactsol constraint check also without improving buffered solution
 - reset reparation result in exactsol constraint check to continue exact reparation after infeasible result
+- visualize lower bound also for root restoration in initSolve() and for node cutoff in SCIPnodeCutoff(), SCIPnodepqBound(), and SCIPnodeFocus()
 
 Examples and applications
 -------------------------
