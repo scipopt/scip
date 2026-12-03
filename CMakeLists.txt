@@ -221,10 +221,8 @@ elseif(NOT (SHARED STREQUAL "AUTO"))
 endif()
 if(BUILD_SHARED_LIBS)
    message(STATUS "Building shared libraries.")
-   set(SCIP_HAS_PIC 1)
 else()
    message(STATUS "Building static libraries.")
-   set(SCIP_HAS_PIC 0)
 endif()
 
 # Default build type is 'Release'.
@@ -1369,6 +1367,14 @@ add_subdirectory(doc EXCLUDE_FROM_ALL)
 if(${CMAKE_SOURCE_DIR} STREQUAL ${CMAKE_CURRENT_SOURCE_DIR})
     include(FeatureSummary)
     feature_summary(WHAT ALL)
+endif()
+
+# Store PIC flag.
+get_target_property(libscip_pic libscip POSITION_INDEPENDENT_CODE)
+if(libscip_pic)
+   set(SCIP_HAS_PIC 1)
+else()
+   set(SCIP_HAS_PIC 0)
 endif()
 
 ##### INSTALLATION #####
