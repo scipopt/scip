@@ -1803,6 +1803,8 @@ SCIP_RETCODE initSolve(
          scip->stat->lastlowerbound = scip->tree->root->lowerbound;
       if( scip->set->exact_enable )
          SCIPrationalSetRational(scip->stat->lastlowerboundexact, scip->tree->root->lowerboundexact);
+
+      SCIPvisualLowerbound(scip->stat->visual, scip->set, scip->stat, scip->tree->root->lowerbound);
    }
 
    /* inform the transformed problem that the branch and bound process starts now */
