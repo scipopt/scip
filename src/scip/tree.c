@@ -1311,6 +1311,8 @@ SCIP_RETCODE SCIPnodeCutoff(
    {
       SCIP_Real lowerbound;
 
+      SCIPvisualCutoffNode(stat->visual, set, stat, node, TRUE);
+
       if( set->exact_enable )
       {
          SCIP_RATIONAL* lowerboundexact = SCIPtreeGetLowerboundExact(tree, set);
@@ -1356,9 +1358,9 @@ SCIP_RETCODE SCIPnodeCutoff(
          }
          else
             stat->lastlowerbound = lowerbound;
-      }
 
-      SCIPvisualCutoffNode(stat->visual, set, stat, node, TRUE);
+         SCIPvisualLowerbound(stat->visual, set, stat, lowerbound);
+      }
    }
 
    return SCIP_OKAY;
@@ -2960,9 +2962,9 @@ SCIP_RETCODE SCIPnodeUpdateLowerbound(
             }
             else
                stat->lastlowerbound = lowerbound;
-         }
 
-         SCIPvisualLowerbound(stat->visual, set, stat, lowerbound);
+            SCIPvisualLowerbound(stat->visual, set, stat, lowerbound);
+         }
       }
    }
 
@@ -5102,6 +5104,8 @@ SCIP_RETCODE SCIPnodeFocus(
          if( (*node)->depth == 0 )
             stat->rootlowerbound = SCIPsetInfinity(set);
 
+         SCIPvisualCutoffNode(stat->visual, set, stat, *node, TRUE);
+
          if( set->exact_enable )
          {
             SCIP_RATIONAL* lowerboundexact = SCIPtreeGetLowerboundExact(tree, set);
@@ -5148,9 +5152,9 @@ SCIP_RETCODE SCIPnodeFocus(
             }
             else
                stat->lastlowerbound = lowerbound;
-         }
 
-         SCIPvisualCutoffNode(stat->visual, set, stat, *node, TRUE);
+            SCIPvisualLowerbound(stat->visual, set, stat, lowerbound);
+         }
       }
       else
       {
