@@ -2236,7 +2236,7 @@ SCIP_RETCODE addScenarioConsToProb(
       /* copying the constraint from the original SCIP to the stochastic program */
       SCIP_CALL( SCIPgetConsCopy(scip, scenarioscip, conss[i], &cons, SCIPconsGetHdlr(conss[i]), varmap, NULL, name,
             SCIPconsIsInitial(conss[i]), SCIPconsIsSeparated(conss[i]), SCIPconsIsEnforced(conss[i]),
-            SCIPconsIsChecked(conss[i]), SCIPconsIsMarkedPropagate(conss[i]), SCIPconsIsLocal(conss[i]),
+            SCIPconsIsChecked(conss[i]), SCIPconsIsPropagated(conss[i]), SCIPconsIsLocal(conss[i]),
             SCIPconsIsModifiable(conss[i]), SCIPconsIsDynamic(conss[i]), SCIPconsIsRemovable(conss[i]),
             SCIPconsIsStickingAtNode(conss[i]), TRUE, &success1) );
 
