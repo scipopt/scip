@@ -312,7 +312,13 @@ void checkConssArrays(
       assert(conshdlr->propconss[c]->propenabled);
       assert(conshdlr->propconss[c]->markpropagate == (c < conshdlr->nmarkedpropconss));
       assert(conshdlr->propconss[c]->markpropagate || (conshdlr->propconss[c]->obsolete == (c >= conshdlr->nusefulpropconss)));
+      assert(c >= conshdlr->nmarkedpropconss || conshdlr->propconss[c]->updatemarkpropagate
+         || conshdlr->propconss[c]->updateunmarkpropagate
+         || (conshdlr->propconss[c]->enforce || conshdlr->propconss[c]->conflict)
+            == (c < conshdlr->nprobepropconss));
    }
+   assert(conshdlr->nprobepropconss >= 0);
+   assert(conshdlr->nprobepropconss <= conshdlr->nmarkedpropconss);
    assert(conshdlr->nmarkedpropconss <= conshdlr->npropconss);
 }
 #endif
@@ -484,7 +490,7 @@ SCIP_RETCODE conshdlrMarkConsObsolete(
       /* in case the constraint is marked to be propagated, we do not move it in the propconss array since the first
        * part of the array contains all marked constraints independently of their age
        */
-      assert((!cons->markpropagate) == (cons->propconsspos < conshdlr->nmarkedpropconss));
+      assert(cons->propconsspos == -1 || cons->markpropagate == (cons->propconsspos < conshdlr->nmarkedpropconss));
       if( cons->propagate && cons->propenabled && !cons->markpropagate )
       {
          assert(0 <= cons->propconsspos && cons->propconsspos < conshdlr->nusefulpropconss);
@@ -587,7 +593,7 @@ SCIP_RETCODE conshdlrMarkConsUseful(
       /* in case the constraint is marked to be propagated, we do not move it in the propconss array since the first
        * part of the array contains all marked constraints independently of their age
        */
-      assert((!cons->markpropagate) == (cons->propconsspos < conshdlr->nmarkedpropconss));
+      assert(cons->propconsspos == -1 || cons->markpropagate == (cons->propconsspos < conshdlr->nmarkedpropconss));
       if( cons->propagate && cons->propenabled && !cons->markpropagate)
       {
          assert(conshdlr->nusefulpropconss <= cons->propconsspos && cons->propconsspos < conshdlr->npropconss);
@@ -610,14 +616,60 @@ SCIP_RETCODE conshdlrMarkConsUseful(
    return SCIP_OKAY;
 }
 
+/** moves a marked constraint to the marked part of the propconss array given by its enforce and conflict flags */
+static
+void conshdlrMoveProbePropcons(
+   SCIP_CONSHDLR*        conshdlr,           /**< constraint handler */
+   SCIP_CONS*            cons                /**< marked constraint to move */
+   )
+{
+   SCIP_CONS* tmpcons;
+   int pos;
+
+   assert(conshdlr != NULL);
+   assert(cons != NULL);
+   assert(cons->conshdlr == conshdlr);
+   assert(cons->markpropagate);
+   assert(cons->propconsspos >= 0);
+   assert(cons->propconsspos < conshdlr->nmarkedpropconss);
+   assert(conshdlr->propconss[cons->propconsspos] == cons);
+
+   if( cons->enforce || cons->conflict )
+   {
+      if( cons->propconsspos < conshdlr->nprobepropconss )
+         return;
+
+      pos = conshdlr->nprobepropconss;
+      conshdlr->nprobepropconss++;
+   }
+   else
+   {
+      if( cons->propconsspos >= conshdlr->nprobepropconss )
+         return;
+
+      conshdlr->nprobepropconss--;
+      pos = conshdlr->nprobepropconss;
+   }
+
+   /* switch the marked prop constraint next to the boundary with this constraint */
+   tmpcons = conshdlr->propconss[pos];
+   assert(tmpcons->propconsspos == pos);
+
+   conshdlr->propconss[pos] = cons;
+   conshdlr->propconss[cons->propconsspos] = tmpcons;
+   tmpcons->propconsspos = cons->propconsspos;
+   cons->propconsspos = pos;
+}
+
 /** marks constraint to be propagated in the next propagation round;
  *
- *  @note the propagation array is divided into three parts in contrast to the other constraint arrays;
- *        the first part contains constraints which were marked to be propagated (independently of its age)
- *        the second part contains the useful (non-obsolete) constraints which are not marked to be propagated
- *        finally, the third part contains obsolete constraints which are not marked to be propagated
+ *  @note the propagation array is divided into four parts in contrast to the other constraint arrays;
+ *        the first two parts contain constraints which were marked to be propagated (independently of its age),
+ *        first the enforced and conflict constraints, then those which are neither enforced nor conflicts
+ *        the third part contains the useful (non-obsolete) constraints which are not marked to be propagated
+ *        finally, the fourth part contains obsolete constraints which are not marked to be propagated
  *
- *  @note if a constraint gets marked for propagation we put it into the first part regardless of its age
+ *  @note if a constraint gets marked for propagation we put it into a marked part regardless of its age
  */
 static
 void conshdlrMarkConsPropagate(
@@ -637,8 +689,13 @@ void conshdlrMarkConsPropagate(
    if( !cons->enabled )
       return;
 
+   /* a queued mark update after a flag change moves an already marked constraint */
    if( cons->markpropagate )
+   {
+      if( cons->propconsspos >= 0 )
+         conshdlrMoveProbePropcons(conshdlr, cons);
       return;
+   }
 
    cons->markpropagate = TRUE;
 
@@ -682,15 +739,14 @@ void conshdlrMarkConsPropagate(
    conshdlr->nmarkedpropconss++;
    assert(conshdlr->nmarkedpropconss <= conshdlr->npropconss);
 
+   conshdlrMoveProbePropcons(conshdlr, cons);
+
    checkConssArrays(conshdlr);
 }
 
 /** unmarks constraint to be propagated in the next propagation round;
  *
- *  @note the propagation array is divided into three parts in contrast to the other constraint arrays;
- *        the first part contains constraints which were marked to be propagated (independently of its age)
- *        the second part contains the useful (non-obsolete) constraints which are not marked to be propagated
- *        finally, the third part contains obsolete constraints which are not marked to be propagated
+ *  @note the propagation array is divided into four parts as described at conshdlrMarkConsPropagate()
  *
  *  @note if a constraint gets unmarked for propagation, it is put into the right part depending on its age
  */
@@ -727,6 +783,21 @@ void conshdlrUnmarkConsPropagate(
    }
    assert(cons->propconsspos >= 0);
    assert(cons->propconsspos < conshdlr->nmarkedpropconss);
+
+   /* leave the first marked part by position, since a move after a flag change may still be queued */
+   if( cons->propconsspos < conshdlr->nprobepropconss )
+   {
+      conshdlr->nprobepropconss--;
+
+      /* switch the last marked prop constraint of the first marked part with this constraint */
+      tmpcons = conshdlr->propconss[conshdlr->nprobepropconss];
+      assert(tmpcons->propconsspos == conshdlr->nprobepropconss);
+
+      conshdlr->propconss[conshdlr->nprobepropconss] = cons;
+      conshdlr->propconss[cons->propconsspos] = tmpcons;
+      tmpcons->propconsspos = cons->propconsspos;
+      cons->propconsspos = conshdlr->nprobepropconss;
+   }
 
    /* first, move the constraint out of the first part to the second part of the constraint array */
    if( cons->propconsspos < conshdlr->nmarkedpropconss - 1 )
@@ -1164,6 +1235,31 @@ void conshdlrDelCheckcons(
    checkConssArrays(conshdlr);
 }
 
+/** ensures size of storage for propagable constraints with a minimum size of num */
+static
+SCIP_RETCODE ensurePropagationStorage(
+   SCIP_SET*             set,                /**< global SCIP settings */
+   SCIP_CONSHDLR*        conshdlr,           /**< constraint handler */
+   int                   num                 /**< minimum number of entries to store */
+   )
+{
+   assert(set != NULL);
+   assert(conshdlr != NULL);
+
+   if( num > conshdlr->storedpropconsssize )
+   {
+      int newsize;
+
+      newsize = SCIPsetCalcMemGrowSize(set, num);
+      SCIP_ALLOC( BMSreallocMemoryArray(&(conshdlr->storedpropconss), newsize) );
+
+      conshdlr->storedpropconsssize = newsize;
+   }
+   assert(num <= conshdlr->storedpropconsssize);
+
+   return SCIP_OKAY;
+}
+
 /** adds constraint to the propconss array of constraint handler */
 static
 SCIP_RETCODE conshdlrAddPropcons(
@@ -1205,7 +1301,7 @@ SCIP_RETCODE conshdlrAddPropcons(
    cons->propconsspos = insertpos;
    conshdlr->npropconss++;
 
-   /* if the constraint is marked to be propagated, we have to move it to the first part of the array */
+   /* if the constraint is marked to be propagated, we have to move it to a marked part of the array */
    if( cons->markpropagate )
    {
       /* temporarily unmark the constraint to be propagated, such that we can use the method below */
@@ -1240,12 +1336,13 @@ void conshdlrDelPropcons(
    assert(!conshdlrAreUpdatesDelayed(conshdlr) || !conshdlr->duringprop);
 
    /* unmark constraint to be propagated; this will move the constraint to the obsolete or non-obsolete part of the
-    * array, depending on its age
+    * array, depending on its age; the mark itself is kept, since leaving the array does not propagate the constraint
     */
    if( cons->markpropagate )
    {
       conshdlrUnmarkConsPropagate(cons->conshdlr, cons);
       assert(!cons->markpropagate);
+      cons->markpropagate = TRUE;
    }
 
    /* delete constraint from the propagation array */
@@ -1594,6 +1691,16 @@ SCIP_RETCODE conshdlrActivateCons(
 
    /* enable separation, enforcement, and propagation of constraint */
    SCIP_CALL( conshdlrEnableCons(conshdlr, set, stat, cons) );
+
+   /* in probing, a marked constraint is stored, so that it stays marked when probing ends */
+   if( cons->markpropagate && SCIPsetGetStage(set) >= SCIP_STAGE_TRANSFORMED
+      && SCIPsetGetStage(set) <= SCIP_STAGE_EXITSOLVE && SCIPinProbing(set->scip) )
+   {
+      SCIP_CALL( ensurePropagationStorage(set, conshdlr, conshdlr->storednmarkedpropconss + 1) );
+      conshdlr->storedpropconss[conshdlr->storednmarkedpropconss] = cons;
+      conshdlr->storednmarkedpropconss++;
+      SCIPconsCapture(cons);
+   }
 
    assert(0 <= cons->consspos && cons->consspos < conshdlr->nactiveconss);
 
@@ -2157,6 +2264,7 @@ SCIP_RETCODE doConshdlrCreate(
    (*conshdlr)->npropconss = 0;
    (*conshdlr)->nusefulpropconss = 0;
    (*conshdlr)->nmarkedpropconss = 0;
+   (*conshdlr)->nprobepropconss = 0;
    (*conshdlr)->updateconss = NULL;
    (*conshdlr)->updateconsssize = 0;
    (*conshdlr)->nupdateconss = 0;
@@ -3992,6 +4100,16 @@ SCIP_RETCODE SCIPconshdlrPropagate(
 
             /* get the array of the constraints to be processed */
             conss = nconss > 0 ? (conshdlr->propconss + firstcons) : NULL;
+
+            /* restrict propagation in probing to the marked enforced and conflict constraints, which lead the array */
+            if( nconss > 0 && SCIPinProbing(set->scip) )
+            {
+               assert(firstcons == 0 || conshdlr->nprobepropconss == 0);
+               nconss = conshdlr->nprobepropconss;
+               nusefulconss = nconss;
+               nmarkedpropconss = nconss;
+               conss = nconss > 0 ? conshdlr->propconss : NULL;
+            }
 
             oldndomchgs = stat->nboundchgs + stat->nholechgs;
             oldnprobdomchgs = stat->nprobboundchgs + stat->nprobholechgs;
@@ -6861,6 +6979,21 @@ SCIP_RETCODE SCIPconsSetEnforced(
             conshdlrDelEnfocons(cons->conshdlr, cons);
             cons->enforce = enforce;
          }
+
+         /* move a marked constraint to its marked part, or queue a mark update while updates are delayed unless a
+          * queued unmark moves it anyway
+          */
+         if( cons->markpropagate && cons->propconsspos >= 0 )
+         {
+            if( !conshdlrAreUpdatesDelayed(cons->conshdlr) )
+               conshdlrMoveProbePropcons(cons->conshdlr, cons);
+            else if( !cons->updateunmarkpropagate )
+            {
+               cons->updatemarkpropagate = TRUE;
+               SCIP_CALL( conshdlrAddUpdateCons(cons->conshdlr, set, cons) );
+               assert(cons->update);
+            }
+         }
       }
    }
 
@@ -7313,6 +7446,10 @@ SCIP_RETCODE SCIPconsMarkConflict(
    assert(cons != NULL);
 
    cons->conflict = TRUE;
+
+   /* a conflict that is flagged after it was added moves to the first marked part */
+   if( cons->markpropagate && cons->propconsspos >= cons->conshdlr->nprobepropconss )
+      conshdlrMoveProbePropcons(cons->conshdlr, cons);
 
    return SCIP_OKAY;
 }
@@ -8115,31 +8252,6 @@ SCIP_DECL_HASHGETKEY(SCIPhashGetKeyCons)
  * method for arrays of contraint handlers
  */
 
-/** ensures size of storage for propagable constraints with a minimum size of num */
-static
-SCIP_RETCODE ensurePropagationStorage(
-   SCIP_SET*             set,                /**< global SCIP settings */
-   SCIP_CONSHDLR*        conshdlr,           /**< constraint handler */
-   int                   num                 /**< minimum number of entries to store */
-   )
-{
-   assert(set != NULL);
-   assert(conshdlr != NULL);
-
-   if( num > conshdlr->storedpropconsssize )
-   {
-      int newsize;
-
-      newsize = SCIPsetCalcMemGrowSize(set, num);
-      SCIP_ALLOC( BMSreallocMemoryArray(&(conshdlr->storedpropconss), newsize) );
-
-      conshdlr->storedpropconsssize = newsize;
-   }
-   assert(num <= conshdlr->storedpropconsssize);
-
-   return SCIP_OKAY;
-}
-
 /** stores all constraints marked for propagation away when probing is started */
 SCIP_RETCODE SCIPconshdlrsStorePropagationStatus(
    SCIP_SET*             set,                /**< global SCIP settings */
@@ -8159,6 +8271,8 @@ SCIP_RETCODE SCIPconshdlrsStorePropagationStatus(
       assert(conshdlr != NULL);
       assert(conshdlr->storednmarkedpropconss == 0);
 
+      conshdlr->storedpropdomchgcount = conshdlr->lastpropdomchgcount;
+
       if( conshdlr->nmarkedpropconss > 0 )
       {
          int v;
@@ -8167,7 +8281,6 @@ SCIP_RETCODE SCIPconshdlrsStorePropagationStatus(
          BMScopyMemoryArray(conshdlr->storedpropconss, conshdlr->propconss, conshdlr->nmarkedpropconss);
 
          conshdlr->storednmarkedpropconss = conshdlr->nmarkedpropconss;
-         conshdlr->storedpropdomchgcount = conshdlr->lastpropdomchgcount;
 
          for( v = conshdlr->storednmarkedpropconss - 1; v >= 0; --v )
          {
@@ -8200,7 +8313,8 @@ SCIP_RETCODE SCIPconshdlrsResetPropagationStatus(
       conshdlr = conshdlrs[c]; /*lint !e613*/
       assert(conshdlr != NULL);
 
-      if( conshdlr->storednmarkedpropconss > 0 )
+      /* the marked constraints are unmarked even if none were stored */
+      if( conshdlr->storednmarkedpropconss > 0 || conshdlr->nmarkedpropconss > 0 )
       {
 #ifndef NDEBUG
          int ndisabled = 0;
@@ -8212,7 +8326,7 @@ SCIP_RETCODE SCIPconshdlrsResetPropagationStatus(
             SCIP_CALL( SCIPconsUnmarkPropagate(conshdlr->propconss[v], set) );
          }
 
-         /* mark all previously marked constraint, which were marked before probing */
+         /* mark all previously marked constraint, which were marked before probing or added marked during probing */
          for( v = 0; v < conshdlr->storednmarkedpropconss; ++v )
          {
             SCIP_CONS* cons = conshdlr->storedpropconss[v];
@@ -8232,9 +8346,10 @@ SCIP_RETCODE SCIPconshdlrsResetPropagationStatus(
          assert(conshdlr->storednmarkedpropconss - ndisabled <= conshdlr->npropconss);
          assert(conshdlr->nmarkedpropconss + ndisabled >= conshdlr->storednmarkedpropconss || (conshdlrAreUpdatesDelayed(conshdlr) && conshdlr->nupdateconss + ndisabled >= conshdlr->storednmarkedpropconss));
 
-         conshdlr->lastpropdomchgcount = conshdlr->storedpropdomchgcount;
          conshdlr->storednmarkedpropconss = 0;
       }
+
+      conshdlr->lastpropdomchgcount = conshdlr->storedpropdomchgcount;
    }
 
    return SCIP_OKAY;

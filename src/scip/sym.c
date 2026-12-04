@@ -39,6 +39,7 @@
 #include "scip/scip_mem.h"
 #include "scip/scip_message.h"
 #include "scip/scip_numerics.h"
+#include "scip/scip_probing.h"
 #include "scip/scip_sym.h"
 #include "scip/scip_var.h"
 #include "scip/sepastore.h"
@@ -639,7 +640,8 @@ SCIP_RETCODE SCIPsymhdlrProp(
       return SCIP_OKAY;
    }
 
-   if( ((depth == 0 && symhdlr->propfreq == 0) || (symhdlr->propfreq > 0 && depth % symhdlr->propfreq == 0))
+   if( !SCIPinProbing(set->scip)
+         && ((depth == 0 && symhdlr->propfreq == 0) || (symhdlr->propfreq > 0 && depth % symhdlr->propfreq == 0))
          && !set->exact_enable )
    {
       if( !symhdlr->delayprop || execdelayed )
