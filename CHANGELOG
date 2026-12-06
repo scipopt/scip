@@ -18,6 +18,7 @@ Interface changes
 -----------------
 
 ### New API functions
+- move SCIPdisjointsetCreate(), SCIPdisjointsetFree() to pub_misc.h to make them publicly available
 
 ### New parameters
 
