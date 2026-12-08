@@ -1692,9 +1692,8 @@ SCIP_RETCODE conshdlrActivateCons(
    /* enable separation, enforcement, and propagation of constraint */
    SCIP_CALL( conshdlrEnableCons(conshdlr, set, stat, cons) );
 
-   /* in probing, a marked constraint is stored, so that it stays marked when probing ends */
-   if( cons->markpropagate && SCIPsetGetStage(set) >= SCIP_STAGE_TRANSFORMED
-      && SCIPsetGetStage(set) <= SCIP_STAGE_EXITSOLVE && SCIPinProbing(set->scip) )
+   /* in probing, a marked focus constraint is stored, so that it stays marked when probing ends */
+   if( SCIPinProbing(set->scip) && SCIPgetFocusDepth(set->scip) >= depth && cons->markpropagate )
    {
       SCIP_CALL( ensurePropagationStorage(set, conshdlr, conshdlr->storednmarkedpropconss + 1) );
       conshdlr->storedpropconss[conshdlr->storednmarkedpropconss] = cons;
