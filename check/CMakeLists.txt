@@ -590,6 +590,7 @@ set(pairs_Issue
     "instances/Issue/3942.cip\;0\;default"
     "instances/Issue/3949.cip\;+infinity\;presolving_milp_off"
     "instances/Issue/4304.nl\;-42\;seed_1"
+    "instances/Issue/gh242.cip\;0.5\;default"
 )
 
 #

@@ -1,0 +1,13 @@
+STATISTICS
+  Problem name     : githubissue242
+  Variables        : 3 (0 binary, 0 integer, 0 implicit integer, 3 continuous)
+  Constraints      : 0 initial, 1 maximal
+OBJECTIVE
+  Sense            : minimize
+VARIABLES
+  [continuous] <x>: obj=0, original bounds=[0,1]
+  [continuous] <y>: obj=0, original bounds=[0,1]
+  [continuous] <nlobjvar>: obj=1, original bounds=[-inf,+inf]
+CONSTRAINTS
+  [nonlinear] <objcons>: (<x>*<y>-0.5)^2+0.5-<nlobjvar> <= 0;
+END

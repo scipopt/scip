@@ -5764,6 +5764,8 @@ SCIP_RETCODE presolveSingleLockedVars(
              * call to SCIPregisterExprUsageNonlinear() in detectNlhdlrs() in canonicalize
              */
             productactivity = SCIPexprGetActivity(child);
+            if( coef < 0.0 )
+               SCIPintervalSetBounds(&productactivity, -productactivity.sup, -productactivity.inf);
 
             /* check whether variables in even-powered factor terms can be restricted to bounds (as in SCIPisExprPower() below) */
             keepevenpower = (haslhs && productactivity.inf >= 0.0) || (hasrhs && productactivity.sup <= 0.0);
