@@ -15068,11 +15068,18 @@ SCIP_RETCODE SCIPtightenExprIntervalNonlinear(
       return SCIP_OKAY;
    }
 
-   /* tighten newbounds w.r.t. existing expr->propbounds or activity */
+   /* tighten newbounds w.r.t. existing expr->propbounds and activity */
    if( ownerdata->propboundstag == conshdlrdata->curpropboundstag )
    {
       /* if already having propbounds in expr, then tighten newbounds by propbounds */
       SCIPintervalIntersectEps(&newbounds, SCIPepsilon(scip), ownerdata->propbounds, newbounds);
+
+      /* check again against activity; if it is disjunct from newbounds, we would get a cutoff
+       * but if newbounds and activity are very close, then we may prefer to continue after relaxing newbounds
+       * we can achieve this by the "eps-intersection" with the activity (as in the else-case below)
+       */
+      if( !SCIPintervalIsEmpty(SCIP_INTERVAL_INFINITY, newbounds) )
+         SCIPintervalIntersectEps(&newbounds, SCIPepsilon(scip), SCIPexprGetActivity(expr), newbounds);
    }
    else
    {
@@ -15081,8 +15088,9 @@ SCIP_RETCODE SCIPtightenExprIntervalNonlinear(
        */
       SCIPintervalIntersectEps(&newbounds, SCIPepsilon(scip), SCIPexprGetActivity(expr), newbounds);
    }
+
 #ifdef DEBUG_PROP
-   SCIPdebugMsg(scip, " applied %s: [%.20g,%.20g]\n", ownerdata->propboundstag == conshdlrdata->curpropboundstag ? "previous propbounds" : "activity", newbounds.inf, newbounds.sup);
+   SCIPdebugMsg(scip, " applied %s: [%.20g,%.20g]\n", ownerdata->propboundstag == conshdlrdata->curpropboundstag ? "previous propbounds and activity" : "activity", newbounds.inf, newbounds.sup);
 #endif
 
    /* check if the new bounds lead to an empty interval */
