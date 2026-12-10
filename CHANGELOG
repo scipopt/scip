@@ -492,6 +492,7 @@ Fixed bugs
 - slightly relax some intermediate intervals during propagation of nonlinear constraints when this helps to avoid a cutoff
 - fixed monotonicity for log, entropy, and power expressions when the argument domain contains singularities
 - fixed that API function SCIPgetNPartialSols() was not visible (or exported) in shared libraries
+- fixed that coefficient of product expression was forgotten when writing into nl file
 
 Examples and applications
 -------------------------
