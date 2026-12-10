@@ -640,7 +640,7 @@ public:
                // reformulate x^y as exp(y*log(x))
                SCIP_EXPR* prod;
 
-               assert(SCIPisExprValue(scip, secondChild));
+               assert(!SCIPisExprValue(scip, secondChild));
 
                SCIP_CALL_THROW( SCIPcreateExprLog(scip, &children[0], firstChild, NULL, NULL) );  // log(firstChild)
                SCIP_CALL_THROW( SCIPcreateExprProduct(scip, &prod, 2, children, 1.0, NULL, NULL) );  // log(firstChild)*secondChild
