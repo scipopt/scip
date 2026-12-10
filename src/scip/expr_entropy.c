@@ -250,13 +250,10 @@ SCIP_DECL_EXPRSIMPLIFY(simplifyEntropy)
    child = SCIPexprGetChildren(expr)[0];
    assert(child != NULL);
 
-   /* check for value expression */
-   if( SCIPisExprValue(scip, child) )
+   /* check for value expression in the domain */
+   if( SCIPisExprValue(scip, child) && SCIPgetValueExprValue(child) >= 0.0 )
    {
       SCIP_Real childvalue = SCIPgetValueExprValue(child);
-
-      /* TODO how to handle a negative value? */
-      assert(childvalue >= 0.0);
 
       if( childvalue == 0.0 || childvalue == 1.0 )
       {
@@ -275,8 +272,6 @@ SCIP_DECL_EXPRSIMPLIFY(simplifyEntropy)
       /* we have to capture it, since it must simulate a "normal" simplified call in which a new expression is created */
       SCIPcaptureExpr(*simplifiedexpr);
    }
-
-   /* TODO handle -x*log(x) = 0 if x in {0,1} */
 
    return SCIP_OKAY;
 }
@@ -464,7 +459,7 @@ SCIP_DECL_EXPRESTIMATE(estimateEntropy)
          refpoint[0] = SCIPepsilon(scip);
       }
 
-      /* -x*(1+log(x*)) + x* <= -x*log(x) */
+      /* -x*log(x) <= -x*(1+log(x*)) + x* */
       coefs[0] = -(1.0 + log(refpoint[0]));
       *constant = refpoint[0];
 
@@ -497,11 +492,14 @@ SCIP_DECL_EXPRINITESTIMATES(initestimatesEntropy)
 
    SCIP_STRINGEQ( SCIPexprhdlrGetName(SCIPexprGetHdlr(expr)), EXPRHDLR_NAME, SCIP_INVALIDCALL );
 
-   lb = bounds[0].inf;
+   *nreturned = 0;
+   lb = MAX(0.0, bounds[0].inf);
    ub = bounds[0].sup;
 
-   if( SCIPisEQ(scip, lb, ub) )
+   if( ub < 0.0 || SCIPisEQ(scip, lb, ub) )
       return SCIP_OKAY;
+
+   assert(SCIPisGT(scip, ub, lb));
 
    if( overestimate )
    {
@@ -513,8 +511,6 @@ SCIP_DECL_EXPRINITESTIMATES(initestimatesEntropy)
       refpointsover[2] = SCIPisInfinity(scip, ub) ? lb + 20.0 : ub;
    }
 
-   *nreturned = 0;
-
    for( i = 0; i < 4; ++i )
    {
       if( (overest[i] && !overestimate) || (!overest[i] && (overestimate || SCIPisInfinity(scip, ub))) )
@@ -524,7 +520,7 @@ SCIP_DECL_EXPRINITESTIMATES(initestimatesEntropy)
 
       if( overest[i] )
       { /*lint !e661*/
-         /* -x*(1+log(x*)) + x* <= -x*log(x) */
+         /* -x*log(x) <= -x*(1+log(x*)) + x* */
          assert(i < 3);
          /* coverity[overrun] */
          coefs[*nreturned][0] = -(1.0 + log(refpointsover[i]));
@@ -533,12 +529,15 @@ SCIP_DECL_EXPRINITESTIMATES(initestimatesEntropy)
       }
       else
       {
-         assert(lb > 0.0 && ub >= 0.0);
-         assert(ub - lb != 0.0);
+         SCIP_Real vallb;
+         SCIP_Real valub;
 
-         coefs[*nreturned][0] = (-ub * log(ub) + lb * log(lb)) / (ub - lb);
-         constant[*nreturned] = -ub * log(ub) - coefs[*nreturned][0] * ub;
-         assert(SCIPisEQ(scip, constant[*nreturned], -lb * log(lb) - coefs[*nreturned][0] * lb));  /* cppcheck-suppress assertWithSideEffect */
+         vallb = (lb == 0.0) ? 0.0 : -lb * log(lb);
+         valub = (ub == 0.0) ? 0.0 : -ub * log(ub);
+
+         coefs[*nreturned][0] = (valub - vallb) / (ub - lb);
+         constant[*nreturned] = valub - coefs[*nreturned][0] * ub;
+         assert(SCIPisEQ(scip, constant[*nreturned], vallb - coefs[*nreturned][0] * lb));  /* cppcheck-suppress assertWithSideEffect */
       }
 
       ++(*nreturned);
