@@ -490,6 +490,7 @@ Fixed bugs
 - visualize lower bound also for root restoration in initSolve() and for node cutoff in SCIPnodeCutoff(), SCIPnodepqBound(), and SCIPnodeFocus()
 - fixed that variables that appear in only one constraint in a product with negative coefficient were possibly wrongly restricted to bounds
 - slightly relax some intermediate intervals during propagation of nonlinear constraints when this helps to avoid a cutoff
+- fixed monotonicity for log, entropy, and power expressions when the argument domain contains singularities
 
 Examples and applications
 -------------------------
