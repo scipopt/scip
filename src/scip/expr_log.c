@@ -581,12 +581,22 @@ SCIP_DECL_EXPRCURVATURE(curvatureLog)
 static
 SCIP_DECL_EXPRMONOTONICITY(monotonicityLog)
 {  /*lint --e{715}*/
+   SCIP_EXPR* child;
+
    assert(scip != NULL);
    assert(expr != NULL);
    assert(result != NULL);
    assert(childidx == 0);
 
-   *result = SCIP_MONOTONE_INC;
+   child = SCIPexprGetChildren(expr)[0];
+   assert(child != NULL);
+
+   SCIP_CALL( SCIPevalExprActivity(scip, child) );
+
+   /* log(x) is not defined for x <= 0
+    * declaring it increasing for this domain could lead to wrong variable fixings
+    */
+   *result = SCIPexprGetActivity(child).inf > 0.0 ? SCIP_MONOTONE_INC : SCIP_MONOTONE_UNKNOWN;
 
    return SCIP_OKAY;
 }

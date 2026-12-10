@@ -1,0 +1,11 @@
+STATISTICS
+  Problem name     : githubissue250
+OBJECTIVE
+  Sense            : minimize
+VARIABLES
+  [integer] <x>: obj=0, original bounds=[-1,1]
+  [integer] <y>: obj=0, original bounds=[-1,1]
+  [continuous] <z>: obj=1, original bounds=[-10,10]
+CONSTRAINTS
+  [nonlinear] <objective>: <z> - log(<x>+<y>) >= 0;
+END
