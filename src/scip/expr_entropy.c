@@ -624,7 +624,10 @@ SCIP_DECL_EXPRMONOTONICITY(monotonicityEntropy)
    SCIP_CALL( SCIPevalExprActivity(scip, child) );
    childbounds = SCIPexprGetActivity(child);
 
-   if( childbounds.sup <= brpoint )
+   /* entropy(x) is not defined for x < 0
+    * declaring it increasing or decreasing for this domain could lead to invalid variable fixings
+    */
+   if( childbounds.inf >= 0.0 && childbounds.sup <= brpoint )
       *result = SCIP_MONOTONE_INC;
    else if( childbounds.inf >= brpoint )
       *result = SCIP_MONOTONE_DEC;
