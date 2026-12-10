@@ -69,6 +69,7 @@ Fixed bugs
 - fixed that domain errors of entropy(x) where not correctly taken into account when simplifying and computing initial linear relaxation
 - fixed that expressions may have wrongly been considered to have already been visited by an expr iterator or been evaluated at the current point
   after a reset of SCIP statistics (very rare or artificial cases)
+- fixed wrong linear estimators for convex expressions when the reference point where to linearize is slightly outside bounds in a nonconvex region
 
 Examples and applications
 -------------------------
