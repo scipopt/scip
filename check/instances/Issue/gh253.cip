@@ -1,0 +1,11 @@
+STATISTICS
+  Problem name     : githubissue253
+OBJECTIVE
+  Sense            : minimize
+VARIABLES
+  [continuous] <x>: obj=0, original bounds=[-1,0.0625]
+  [continuous] <y>: obj=0, original bounds=[-1,0.0625]
+  [continuous] <z>: obj=1, original bounds=[-10,10]
+CONSTRAINTS
+  [nonlinear] <objective>: <z> - entropy(<x>+<y>+0.125) >= 0;
+END

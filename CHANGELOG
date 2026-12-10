@@ -493,6 +493,7 @@ Fixed bugs
 - fixed monotonicity for log, entropy, and power expressions when the argument domain contains singularities
 - fixed that API function SCIPgetNPartialSols() was not visible (or exported) in shared libraries
 - fixed that coefficient of product expression was forgotten when writing into nl file
+- fixed that domain errors of entropy(x) where not correctly taken into account when simplifying and computing initial linear relaxation
 
 Examples and applications
 -------------------------
