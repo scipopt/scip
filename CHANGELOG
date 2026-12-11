@@ -390,6 +390,11 @@ Build system
 
 - the same preprocessor macros as above are also set in the Makefile.
 
+Miscellaneous
+-------------
+
+- Very huge exponents (in absolute value) of power expressions are now explicitly rejected.
+
 @page RN10 Release notes for SCIP 10
 
 @section RN1020 SCIP 10.2.0
