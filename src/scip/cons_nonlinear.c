@@ -10119,7 +10119,6 @@ SCIP_Bool isEvenOperator(
    else if( SCIPisExprPower(scip, expr) )
    {
       SCIP_Real exponent;
-      int safeexponent;
 
       /* only consider expressions corresponding to an even power */
       SCIP_CALL_ABORT( SCIPgetSymDataExpr(scip, expr, &symdata) );
@@ -10129,13 +10128,12 @@ SCIP_Bool isEvenOperator(
       exponent = SCIPgetSymExprdataConstants(symdata)[0];
       SCIP_CALL_ABORT( SCIPfreeSymDataExpr(scip, &symdata) );
 
-      /* check whether the exponent is an even integer */
-      if( !SCIPisIntegral(scip, exponent) || SCIPisLE(scip, exponent, 0.0) )
+      /* check whether the exponent is a positive integer */
+      if( !SCIPisPositive(scip, exponent) || !SCIPisIntegral(scip, exponent) )
          return FALSE;
 
-      /* deal with numerics */
-      safeexponent = (int) (exponent + 0.5);
-      if( safeexponent % 2 != 0 )
+      /* check whether exponent is odd */
+      if( ((int)SCIPround(scip, exponent) & 1) != 0 )
          return FALSE;
 
       *hasvalue = TRUE;
