@@ -419,13 +419,40 @@ void secantest(
 }
 
 /* tests detection of convex/concave subexpressions */
-Test(nlhdlrconvex, estimate, .init = setup, .fini = teardown)
+Test(nlhdlrconvex, estimate, .fini = teardown)
 {
    SCIP_Real x1coef = 0.0;
    SCIP_Real x2coef = 0.0;
    SCIP_Real x3coef = 0.0;
    SCIP_Real constant = 0.0;
    SCIP_SOL* sol;
+
+   /* setup as in setup(), but with larger bounds on x1 and x2 */
+   SCIP_CALL( SCIPcreate(&scip) );
+   SCIP_CALL( SCIPincludeDefaultPlugins(scip) );
+
+   conshdlr = SCIPfindConshdlr(scip, "nonlinear");
+   cr_assert_not_null(conshdlr);
+
+   /* get nlhdlr */
+   nlhdlr = SCIPfindNlhdlrNonlinear(conshdlr, CONVEX_NLHDLR_NAME);
+   cr_assert_not_null(nlhdlr);
+
+   /* create problem */
+   SCIP_CALL( SCIPcreateProbBasic(scip, "test_problem") );
+
+   SCIPsetHeuristics(scip, SCIP_PARAMSETTING_OFF, TRUE);
+   SCIPsetPresolving(scip, SCIP_PARAMSETTING_OFF, TRUE);
+
+   /* go to SOLVING stage */
+   SCIP_CALL( TESTscipSetStage(scip, SCIP_STAGE_SOLVING, TRUE) );
+
+   SCIP_CALL( SCIPcreateVarBasic(scip, &x_1, "x1", SCIPepsilon(scip), 5.0, 0.0, SCIP_VARTYPE_CONTINUOUS) );
+   SCIP_CALL( SCIPcreateVarBasic(scip, &x_2, "x2", SCIPepsilon(scip), 10.0, 0.0, SCIP_VARTYPE_CONTINUOUS) );
+   SCIP_CALL( SCIPcreateVarBasic(scip, &x_3, "x3", 1.0, 4.0, 0.0, SCIP_VARTYPE_INTEGER) );
+   SCIP_CALL( SCIPaddVar(scip, x_1) );
+   SCIP_CALL( SCIPaddVar(scip, x_2) );
+   SCIP_CALL( SCIPaddVar(scip, x_3) );
 
    SCIP_CALL( SCIPsetBoolParam(scip, "nlhdlr/convex/extendedform", FALSE) );
 
