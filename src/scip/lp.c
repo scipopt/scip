@@ -16883,7 +16883,7 @@ SCIP_RETCODE SCIPlpGetProvedLowerbound(
    return SCIP_OKAY;
 }
 
-/** gets proven dual bound of last LP solution */
+/** gets whether Farkas value of last LP solution proves infeasibility */
 SCIP_RETCODE SCIPlpIsInfeasibilityProved(
    SCIP_LP*              lp,                 /**< current LP data */
    SCIP_SET*             set,                /**< global SCIP settings */
