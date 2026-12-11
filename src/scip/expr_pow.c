@@ -2722,9 +2722,9 @@ SCIP_DECL_EXPRPARSE(parseSignpower)
       return SCIP_READERROR;
    }
 
-   if( exponent <= 1.0 || !SCIPisFinite(exponent) || SCIPisInfinity(scip, exponent) )
+   if( !SCIPisFinite(exponent) || SCIPisInfinity(scip, exponent) )
    {
-      SCIPerrorMessage("Expected finite exponent >= 1.0 for signpower().\n");
+      SCIPerrorMessage("Expected finite exponent for signpower().\n");
       return SCIP_READERROR;
    }
 
@@ -3201,6 +3201,12 @@ SCIP_RETCODE SCIPcreateExprPow(
    assert(expr != NULL);
    assert(child != NULL);
 
+   if( REALABS(exponent) > INT_MAX/2.0 )
+   {
+      SCIPerrorMessage("Cannot handle power expressions with exponents > %d.\n", INT_MAX/2);
+      return SCIP_INVALIDDATA;
+   }
+
    SCIP_CALL( createData(scip, &exprdata, exponent) );
    assert(exprdata != NULL);
 
@@ -3225,6 +3231,18 @@ SCIP_RETCODE SCIPcreateExprSignpower(
    assert(expr != NULL);
    assert(child != NULL);
    assert(SCIPfindExprhdlr(scip, SIGNPOWEXPRHDLR_NAME) != NULL);
+
+   if( exponent < 1.0 )
+   {
+      SCIPerrorMessage("Cannot handle exponents < 1.0 for signpower().\n");
+      return SCIP_INVALIDDATA;
+   }
+
+   if( REALABS(exponent) > INT_MAX/2.0 )
+   {
+      SCIPerrorMessage("Cannot handle exponents > %d for signpower().\n", INT_MAX/2);
+      return SCIP_INVALIDDATA;
+   }
 
    SCIP_CALL( createData(scip, &exprdata, exponent) );
    assert(exprdata != NULL);
