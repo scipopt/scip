@@ -218,11 +218,11 @@ void test_nlhdlrconvex_detectquad(void)
    int nquadexprs;
    int i;
 
+   setup(FALSE);
+
    /* need Lapack for convexity check to succeed at the moment */
    if( !SCIPisIpoptAvailableIpopt() )
       return;
-
-   setup(FALSE);
 
    /* create expression and constraint */
    SCIP_CALL( SCIPparseExpr(scip, &oexpr, "<x1>^2+2*<x1>*<x2>+<x2>^2+5*<x3>^2", NULL, NULL, NULL) );
