@@ -404,6 +404,13 @@ SCIP_INTERVAL intEvalQuotient(
    SCIPintervalMulScalar(SCIP_INTERVAL_INFINITY, &denominterval, bnds, c);
    SCIPintervalAddScalar(SCIP_INTERVAL_INFINITY, &denominterval, denominterval, d);
 
+   /* return empty interval if the denominator vanishes on the domain of x */
+   if( SCIPintervalGetInf(denominterval) == 0.0 && SCIPintervalGetSup(denominterval) == 0.0 )
+   {
+      SCIPintervalSetEmpty(&result);
+      return result;
+   }
+
    /* there is no useful interval if 0 is in the interior of the interval of the denominator */
    if( SCIPintervalGetInf(denominterval) < 0.0 && SCIPintervalGetSup(denominterval) > 0.0 )
    {
