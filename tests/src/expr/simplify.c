@@ -61,6 +61,7 @@ static const struct expr_type expressions[] =
    {"(<x>^3)^0.5", "pow"},  /* should be |x|^1.5 */
    {"(<x>^4)^0.5", "pow"},
    {"(<x>^2)^1.5", "pow"},  /* should be |x|^3 */
+   {"((<y>)^2)^(-0.5)", "pow"},  /* should be |y|^(-1) */
    {"(<y>^2)^2", "pow"},
    {"(<x>*<y>)^3", "prod"},  /* should be x^3 y^3 by POW5 */
    {"(<x>*<y>)^0.5", "pow"}, /* should remain (x*y)^0.5 because POW5a is off by default */
@@ -69,7 +70,7 @@ static const struct expr_type expressions[] =
    {"(<x>)^0.25*(<x>)^0.25*(<x>)^0.25*(<x>)^0.25", "var"},
    {"(<x>^0.2)^1.25*(<x>^0.2)^1.25*(<x>^0.2)^1.25*(<x>^0.2)^1.25", "var"},
    {"<x>^0.5 * (<x>^0.8)^(-0.625)", "val"},
-   {"<x>^0.5 * (<x>^2)^(-0.5)", "pow"},
+   {"<x>^0.5 * (<x>^2)^(-0.5)", "prod"},
    {"(<x>^0.5*<y>^0.5)^0.5*(<x>^0.5*<y>^0.5)^0.5 * <y>", "prod"},
    {"2+3*<x>^2-<y>*<x>*4*(<x>+<y>)", "sum"},
    {"2*<x>*<y>", "sum"},
@@ -119,6 +120,11 @@ static const struct expr_type expressions[] =
    {"2+(1+1)*<x>*exp(<x>*<y>)*2-2", "prod"},
    {"10.0*exp(<x>)", "exp"},
    {"-10.0*exp(<x>)", "sum"}
+   /*TODO,
+   {"<x>*abs(<x>)", "pow"}
+   {"<x>*abs(<x>)^0.875", "pow"}*/
+   /*{"<fixvar>", "val"}*/
+   /*{"<fixvar>^2", "val"}*/
 };
 
 static SCIP_SOL* sol1;
@@ -162,7 +168,7 @@ void parseSimplifyCheck(SCIP* scip, const char* input, const char* type, SCIP_EX
    SCIP_CALL( SCIPsimplifyExpr(scip, expr, &simplified, &changed, &infeasible, NULL, NULL) );
    TEST_ASSERT_NOT(infeasible);
 
-#ifdef SCIP_DISABLED_CODE
+#ifdef SCIP_DEBUG
    fprintf(stderr,"done simplifying!\n");
    printf("original\n");
    SCIP_CALL( SCIPprintExpr(scip, expr, 0) );
