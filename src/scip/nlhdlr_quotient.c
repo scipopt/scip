@@ -392,6 +392,7 @@ SCIP_INTERVAL intEvalQuotient(
    int i;
 
    assert(scip != NULL);
+   assert(c != 0.0);
 
    /* return empty interval if the domain of x is empty */
    if( SCIPintervalIsEmpty(SCIP_INTERVAL_INFINITY, bnds) )
@@ -418,10 +419,12 @@ SCIP_INTERVAL intEvalQuotient(
       return result;
    }
 
-   /* a d = b c implies that f(x) = a / c + e if c != 0 and f(x) = b / d + e otherwise, i.e., f is constant */
+   /* a d = b c implies that f(x) = a / c + e, i.e., f is constant */
    if( isConstantQuotient(a, b, c, d) )
    {
-      SCIPintervalSet(&result, b / d + e);
+      SCIPintervalSet(&result, a);
+      SCIPintervalDivScalar(SCIP_INTERVAL_INFINITY, &result, result, c);
+      SCIPintervalAddScalar(SCIP_INTERVAL_INFINITY, &result, result, e);
       return result;
    }
 
