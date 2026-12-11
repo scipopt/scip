@@ -431,6 +431,32 @@ Test(nlhdlrquotient, inteval, .description = "tests interval evaluation of simpl
 
    cr_expect(SCIPisEQ(scip, result.inf, 1.0 / 3.0 - 2.0));
    cr_expect(SCIPisEQ(scip, result.sup, 5.0 / 6.0 - 2.0));
+
+   /* test x/x for x in [0,1] */
+   varbnds.inf = 0.0;
+   varbnds.sup = 1.0;
+
+   result = intEvalQuotient(scip, varbnds, 1.0, 0.0, 1.0, 0.0, 0.0);
+
+   cr_expect(SCIPisEQ(scip, result.inf, 1.0));
+   cr_expect(SCIPisEQ(scip, result.sup, 1.0));
+
+   /* test x/x for x = [0,0] */
+   varbnds.inf = 0.0;
+   varbnds.sup = 0.0;
+
+   result = intEvalQuotient(scip, varbnds, 1.0, 0.0, 1.0, 0.0, 0.0);
+
+   cr_expect(SCIPintervalIsEmpty(SCIP_INTERVAL_INFINITY, result));
+
+   /* test 1/(x+1)-2 on [0,+infinity) is [-2,-1] */
+   varbnds.inf = 0.0;
+   varbnds.sup = SCIP_INTERVAL_INFINITY;
+
+   result = intEvalQuotient(scip, varbnds, 0.0, 1.0, 1.0, 1.0, -2.0);
+
+   cr_expect(SCIPisEQ(scip, result.inf, -2.0));
+   cr_expect(SCIPisEQ(scip, result.sup, -1.0));
 }
 
 /* tests reverse propagation for univariate quotients */
@@ -461,6 +487,12 @@ Test(nlhdlrquotient, reverseprop, .description = "tests reverse propagation simp
    result = reversepropQuotient(bnds, -5.0, 2.0, 3.0, 3.0, 6.0);
    cr_expect(SCIPisEQ(scip, result.inf, -23.0/16.0));
    cr_expect(SCIPisEQ(scip, result.sup, -26.0/19.0));
+
+   /* (x+2)/(x+1) >= 2 => x in [-1,0] */
+   SCIPintervalSetBounds(&bnds, 2.0, SCIP_INTERVAL_INFINITY);
+   result = reversepropQuotient(bnds, 1.0, 2.0, 1.0, 1.0, 0.0);
+   cr_expect(SCIPisEQ(scip, result.inf, -1.0));
+   cr_expect(SCIPisEQ(scip, result.sup, -0.0));
 }
 
 /* estimates x = 2 for (4x + 1) / (-3x + 3) - 2 and x in [1.5,5] */
