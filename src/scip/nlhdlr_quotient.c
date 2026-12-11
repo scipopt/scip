@@ -438,9 +438,9 @@ SCIP_INTERVAL intEvalQuotient(
       SCIP_INTERVAL quotinterval;
       SCIP_Real val = (i == 0) ? bnds.inf : bnds.sup;
 
-      /* set the resulting interval to a / c if the bounds is infinite */
       if( SCIPisInfinity(scip, REALABS(val)) )
       {
+         /* a / c if bound is infinite */
          SCIPintervalSet(&quotinterval, a);
          SCIPintervalDivScalar(SCIP_INTERVAL_INFINITY, &quotinterval, quotinterval, c);
       }
@@ -456,10 +456,12 @@ SCIP_INTERVAL intEvalQuotient(
          SCIPintervalMulScalar(SCIP_INTERVAL_INFINITY, &denominterval, denominterval, c);
          SCIPintervalAddScalar(SCIP_INTERVAL_INFINITY, &denominterval, denominterval, d);
 
-         /* (a x' + b) / (c x' + d) + e */
+         /* (a x' + b) / (c x' + d) */
          SCIPintervalDiv(SCIP_INTERVAL_INFINITY, &quotinterval, numinterval, denominterval);
-         SCIPintervalAddScalar(SCIP_INTERVAL_INFINITY, &quotinterval, quotinterval, e);
       }
+
+      /* add constant */
+      SCIPintervalAddScalar(SCIP_INTERVAL_INFINITY, &quotinterval, quotinterval, e);
 
       /* unify with the resulting interval */
       SCIPintervalUnify(&result, result, quotinterval);
