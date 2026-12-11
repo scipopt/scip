@@ -484,6 +484,8 @@ SCIP_INTERVAL reversepropQuotient(
    SCIP_INTERVAL result;
    int i;
 
+   assert(c != 0.0);
+
    SCIPintervalSetEmpty(&result);
 
    /* return empty interval if the domain of the expression is empty */
@@ -508,18 +510,27 @@ SCIP_INTERVAL reversepropQuotient(
       SCIP_INTERVAL quotient;
       SCIP_Real val = (i == 0) ? bnds.inf : bnds.sup;
 
-      /* (d * x' - b) */
-      SCIPintervalSet(&numerator, d);
-      SCIPintervalMulScalar(SCIP_INTERVAL_INFINITY, &numerator, numerator, val);
-      SCIPintervalAddScalar(SCIP_INTERVAL_INFINITY, &numerator, numerator, -b);
+      /* set the resulting interval to the pole -d / c if the bound is infinite and the denominator is not constant */
+      if( REALABS(val) >= SCIP_INTERVAL_INFINITY )
+      {
+         SCIPintervalSet(&quotient, -d);
+         SCIPintervalDivScalar(SCIP_INTERVAL_INFINITY, &quotient, quotient, c);
+      }
+      else
+      {
+         /* (d * x' - b) */
+         SCIPintervalSet(&numerator, d);
+         SCIPintervalMulScalar(SCIP_INTERVAL_INFINITY, &numerator, numerator, val);
+         SCIPintervalAddScalar(SCIP_INTERVAL_INFINITY, &numerator, numerator, -b);
 
-      /* (a - c * x') */
-      SCIPintervalSet(&denominator, -c);
-      SCIPintervalMulScalar(SCIP_INTERVAL_INFINITY, &denominator, denominator, val);
-      SCIPintervalAddScalar(SCIP_INTERVAL_INFINITY, &denominator, denominator, a);
+         /* (a - c * x') */
+         SCIPintervalSet(&denominator, -c);
+         SCIPintervalMulScalar(SCIP_INTERVAL_INFINITY, &denominator, denominator, val);
+         SCIPintervalAddScalar(SCIP_INTERVAL_INFINITY, &denominator, denominator, a);
 
-      /* (d * x' - b) / (a - c * x') */
-      SCIPintervalDiv(SCIP_INTERVAL_INFINITY, &quotient, numerator, denominator);
+         /* (d * x' - b) / (a - c * x') */
+         SCIPintervalDiv(SCIP_INTERVAL_INFINITY, &quotient, numerator, denominator);
+      }
 
       /* unify with the resulting interval */
       SCIPintervalUnify(&result, result, quotient);
