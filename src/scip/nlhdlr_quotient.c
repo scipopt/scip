@@ -172,6 +172,8 @@ void transformExpr(
  *
  * @todo At the moment quotients like xy / z are not detected, because they are turned into a product expression
  * with three children, i.e., x * y * (1 / z).
+ * @todo Interval arithmetic needs ad=bc to hold w.r.t. interval arithmetic to handle it as constant.
+ *   Might want to recognize ad=bc in floating-point arithmetic in detect and store only the simplified a/c+e or b/d+e?
  */
 static
 SCIP_RETCODE detectExpr(
@@ -347,6 +349,31 @@ SCIP_RETCODE detectExpr(
    return SCIP_OKAY;
 }
 
+/** checks whether a d = b c holds with respect to interval arithmetic
+ *
+ * only in this case, the forward and backward propagation will assume that (a x + b) / (c x + d) is constant
+ */
+static
+SCIP_Bool isConstantQuotient(
+   SCIP_Real             a,                  /**< coefficient in numerator */
+   SCIP_Real             b,                  /**< constant in numerator */
+   SCIP_Real             c,                  /**< coefficient in denominator */
+   SCIP_Real             d                   /**< constant in denominator */
+   )
+{
+   SCIP_INTERVAL adinterval;
+   SCIP_INTERVAL bcinterval;
+
+   /* rounded products can coincide although the determinant is nonzero, so compare the directed enclosures */
+   SCIPintervalSet(&adinterval, a);
+   SCIPintervalMulScalar(SCIP_INTERVAL_INFINITY, &adinterval, adinterval, d);
+   SCIPintervalSet(&bcinterval, b);
+   SCIPintervalMulScalar(SCIP_INTERVAL_INFINITY, &bcinterval, bcinterval, c);
+
+   return adinterval.inf == adinterval.sup && bcinterval.inf == bcinterval.sup && adinterval.inf == bcinterval.inf  /*lint !e777*/
+      && REALABS(adinterval.inf) < SCIP_INTERVAL_INFINITY;  /*lint !e777*/
+}
+
 /** helper method to compute interval for (a x + b) / (c x + d) + e */
 static
 SCIP_INTERVAL intEvalQuotient(
@@ -384,8 +411,8 @@ SCIP_INTERVAL intEvalQuotient(
       return result;
    }
 
-   /* a d = b c implies that f(x) = b / d + e, i.e., f is constant */
-   if( a*d - b*c == 0.0 )
+   /* a d = b c implies that f(x) = a / c + e if c != 0 and f(x) = b / d + e otherwise, i.e., f is constant */
+   if( isConstantQuotient(a, b, c, d) )
    {
       SCIPintervalSet(&result, b / d + e);
       return result;
@@ -455,7 +482,7 @@ SCIP_INTERVAL reversepropQuotient(
    SCIPintervalSubScalar(SCIP_INTERVAL_INFINITY, &bnds, bnds, e);
 
    /* if the expression is constant or the limit lies inside the domain, nothing can be propagated */
-   if( a*d - b*c == 0.0 || (bnds.inf < a / c && bnds.sup > a / c) )
+   if( isConstantQuotient(a, b, c, d) || (bnds.inf < a / c && bnds.sup > a / c) )
    {
       SCIPintervalSetEntire(SCIP_INTERVAL_INFINITY, &result);
       return result;
