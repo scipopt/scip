@@ -1383,7 +1383,7 @@ SCIP_RETCODE SCIPlpGetProvedLowerbound(
    SCIP_Real*            bound               /**< pointer to store proven dual bound */
    );
 
-/** gets proven dual bound of last LP solution */
+/** gets whether Farkas value of last LP solution proves infeasibility */
 SCIP_RETCODE SCIPlpIsInfeasibilityProved(
    SCIP_LP*              lp,                 /**< current LP data */
    SCIP_SET*             set,                /**< global SCIP settings */
