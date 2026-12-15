@@ -144,7 +144,7 @@ void addLogLinearization(
       /* log(x) -> secant between f=floor(refpoint) and f+1 = log((f+1.0)/f) * x + log(f) - log((f+1.0)/f) * f */
       SCIP_Real f;
 
-      f = SCIPfloor(scip, refpoint);
+      f = refpoint > 1.9 ? SCIPfloor(scip, refpoint) : 1.0;
       assert(f > 0.0);
 
       coef     = log((f+1.0) / f);

@@ -505,6 +505,7 @@ Fixed bugs
 - fixed wrong simplification of concatenated power expressions with negative odd integer exponents
 - fixed forward and backward domain propagation for some quotients
 - relax right-hand-side of bivariate linear inequalities derived by OBBT for bilinear terms using bound from dual solution of the OBBT LP
+- fixed reference point for overestimator of logarithm in an integer variable with value smaller 1.0
 
 Examples and applications
 -------------------------
