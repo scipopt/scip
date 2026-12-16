@@ -919,24 +919,30 @@ SCIP_DECL_EXPR_INTEVALVAR(intEvalVarBoundTightening)
 
       case 'r' : /* relax by relative value */
       {
+         SCIP_Real minrelax;
+
          /* do not look at integer variables, they already have integral bounds, so wouldn't be relaxed */
          if( SCIPvarIsIntegral(var) )
             break;
 
          /* relax bounds by epsilon*max(1,|bnd|), instead of just epsilon as in case 'a', thus we trust the first log(epsilon) digits
           * however, when domains get small, relaxing can excessively weaken bound tightening, thus do only fraction of |ub-lb| if that is smaller
+          * (but if variable is fixed, lb=ub, to nonintegral value then still relax by epsilon)
           * further, do not relax beyond next integer value
           */
+         minrelax = 0.001 * REALABS(ub-lb);
+         if( minrelax == 0.0 && !EPSISINT(lb, 0.0) )  /*lint !e835*/
+            minrelax = 0.001 * SCIPepsilon(scip);
          if( !SCIPisInfinity(scip, -lb) )
          {
             SCIP_Real bnd = floor(lb);
-            lb = MAX(bnd, lb - MIN(conshdlrdata->varboundrelaxamount * MAX(1.0, REALABS(lb)), 0.001 * REALABS(ub-lb)));
+            lb = MAX(bnd, lb - MIN(conshdlrdata->varboundrelaxamount * MAX(1.0, REALABS(lb)), minrelax));
          }
 
          if( !SCIPisInfinity(scip, ub) )
          {
             SCIP_Real bnd = ceil(ub);
-            ub = MIN(bnd, ub + MIN(conshdlrdata->varboundrelaxamount * MAX(1.0, REALABS(ub)), 0.001 * REALABS(ub-lb)));
+            ub = MIN(bnd, ub + MIN(conshdlrdata->varboundrelaxamount * MAX(1.0, REALABS(ub)), minrelax));
          }
 
          break;
