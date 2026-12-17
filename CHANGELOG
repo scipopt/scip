@@ -458,6 +458,7 @@ Fixed bugs
   could be restricted to be on their bound even though this is disabled by default (constraints/nonlinear/checkvarlocks = t)
 - fixed that with constraints/nonlinear/checkvarlocks = b bound disjunction constraints were created also when it was possible
   to just change the variable type
+- for the domain propagation of nonlinear constraints, relax also fixed variables slightly with the default constraints/nonlinear/varboundrelax=r
 - ranged row propagation no longer creates artificial constraints from unchecked linear constraints, in particular
   from artificial constraints themselves, which could cascade into many redundant constraints causing memory exhaustion
 - reset coefficient state after setting objective offset in LP reader
