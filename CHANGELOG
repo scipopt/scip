@@ -76,6 +76,7 @@ Fixed bugs
 - fixed forward and backward domain propagation for some quotients
 - relax right-hand-side of bivariate linear inequalities derived by OBBT for bilinear terms using bound from dual solution of the OBBT LP
 - fixed reference point for overestimator of logarithm in an integer variable with value smaller 1.0
+- fixes issues when calling SCIPisStopped() at very early or late stages; in a future version, it may become disallowed to call SCIPisStopped() in stages before TRANSFORMED or after SOLVED
 
 Examples and applications
 -------------------------
