@@ -84,6 +84,7 @@ SCIP_RETCODE SCIPincludePresolMILP(
 #include "scip/scip_prob.h"
 #include "scip/scip_param.h"
 #include "scip/scip_cons.h"
+#include "scip/scip_copy.h"
 #include "scip/scip_numerics.h"
 #include "scip/scip_timing.h"
 #include "scip/scip_message.h"
@@ -1696,6 +1697,22 @@ SCIP_DECL_PRESOLEXEC(presolExecMILP)
                       "   writing transformed problem to %s (only enforced constraints)\n", data->filename);
       SCIP_CALL( SCIPwriteTransProblem(scip, data->filename, NULL, FALSE) );
    }
+
+#ifdef PAPILO_TBB
+   /* warn once per solve in the main SCIP if more threads are requested than the process is allowed to use; the automatic
+    * arena respects the CPU affinity, e.g., as set by the job scheduler of a cluster
+    */
+   if( data->lastncols == -1 && SCIPgetSubscipDepth(scip) == 0 )
+   {
+      int navailablethreads = tbb::task_arena(tbb::task_arena::automatic).max_concurrency();
+
+      if( data->threads > navailablethreads )
+      {
+         SCIPwarningMessage(scip, "MILP presolver is configured to use %d threads, but only %d are available to the process.\n",
+            data->threads, navailablethreads);
+      }
+   }
+#endif
 
    if( !SCIPisExact(scip) )
       return performRealPresolving(scip, matrix, data, initialized, nfixedvars, naggrvars, nchgvartypes, nchgbds,
