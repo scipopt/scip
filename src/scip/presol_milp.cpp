@@ -458,6 +458,8 @@ SCIP_RETCODE setupPresolve(
       }
 #if PAPILO_APIVERSION >= 12
       probing->set_numcliquefails(data->numcliquefails);
+#endif
+#if PAPILO_APIVERSION >= 15
       probing->set_initialbatchsize(4);
       probing->set_ratiocoveredcliquevars(10);
 #endif
