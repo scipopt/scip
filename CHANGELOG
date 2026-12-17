@@ -118,6 +118,11 @@ Examples and applications
 
 - in application Coloring initialize coloring in heur_init to avoid non-deterministic behavior
 
+Miscellaneous
+-------------
+
+- the default CLOCKTYPE for test runs (make test) is now 2 (wall-clock time) if THREADS > 1
+
 @section RN1010 SCIP 10.1.0
 ***************************
 
