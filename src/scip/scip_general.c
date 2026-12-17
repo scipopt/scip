@@ -780,6 +780,14 @@ SCIP_Bool SCIPisStopped(
 {
    SCIP_CALL_ABORT( SCIPcheckStage(scip, "SCIPisStopped", FALSE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE) );
 
+   /* @todo forbid PROBLEM and TRANSFORMING stages for SCIPisStopped() */
+   if( scip->set->stage <= SCIP_STAGE_TRANSFORMING )
+      return FALSE;
+
+   /* @todo forbid EXITSOLVE and FREETRANS stages for SCIPisStopped() */
+   if( scip->set->stage >= SCIP_STAGE_EXITSOLVE )
+      return TRUE;
+
    return SCIPsolveIsStopped(scip->set, scip->stat, FALSE);
 }
 
