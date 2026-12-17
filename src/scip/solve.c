@@ -116,6 +116,12 @@ SCIP_Bool SCIPsolveIsStopped(
    assert(set != NULL);
    assert(stat != NULL);
 
+   /* functions like SCIPgetDualbound() cannot be called before the TRANSFORMED stage */
+   assert(set->stage >= SCIP_STAGE_TRANSFORMED);
+
+   /* functions like SCIPgetLowerbound() cannot be called after the SOLVED stage */
+   assert(set->stage <= SCIP_STAGE_SOLVED);
+
    /* increase the number of calls to this method */
    SCIPstatIncrement(stat, set, nisstoppedcalls);
 

@@ -365,7 +365,7 @@ void SCIPprintExternalCodes(
 #define SCIPgetStage(scip)                        ((scip)->set->stage)
 #define SCIPgetStatus(scip)                       ((scip)->stat != NULL ? (scip)->stat->status : SCIP_STATUS_UNKNOWN)
 #define SCIPhasPerformedPresolve(scip)            ((scip)->stat->performpresol)
-#define SCIPisStopped(scip)                       SCIPsolveIsStopped((scip)->set, (scip)->stat, 0)
+#define SCIPisStopped(scip)                       ((scip)->set->stage <= SCIP_STAGE_TRANSFORMING ? FALSE : ((scip)->set->stage >= SCIP_STAGE_EXITSOLVE ? TRUE : SCIPsolveIsStopped((scip)->set, (scip)->stat, 0)))
 
 #endif
 
