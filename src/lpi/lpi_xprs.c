@@ -3508,13 +3508,23 @@ SCIP_RETCODE SCIPlpiGetIntpar(
 #endif
       break;
    case SCIP_LPPAR_SCALING:
+#if XPVERSION_MAJOR < 48
       CHECK_ZERO( lpi->messagehdlr, XPRSgetintcontrol(lpi->xprslp, XPRS_SCALING, &ictrlval) );
       if( ictrlval == 0 )
          *ival = 0;
-      else if( ictrlval == 16 )
+      else if( ictrlval == 16 )  /* bit 4: Curtis-Reid */
          *ival = 2;
       else
          *ival = 1;
+#else
+      CHECK_ZERO( lpi->messagehdlr, XPRSgetintcontrol(lpi->xprslp, XPRS_SCALINGMETHOD, &ictrlval) );
+      if( ictrlval == 0 )
+         *ival = 0;
+      else if( ictrlval >= 3 )  /* Curtis-Reid scaling with or without additional equilibrium scaling */
+         *ival = 2;
+      else
+         *ival = 1;
+#endif
       break;
    case SCIP_LPPAR_PRESOLVING:
       *ival = lpi->par_presolve;
@@ -3582,19 +3592,36 @@ SCIP_RETCODE SCIPlpiSetIntpar(
       break;
    case SCIP_LPPAR_SCALING:
       assert(ival >= 0 && ival <= 2);
+#if XPVERSION_MAJOR < 48
       if( ival == 0 )
       {
          CHECK_ZERO( lpi->messagehdlr, XPRSsetintcontrol(lpi->xprslp, XPRS_SCALING, 0) );
       }
       else if( ival == 1 )
       {
+         /* equilibrium scaling of rows and columns */
          CHECK_ZERO( lpi->messagehdlr, XPRSsetintcontrol(lpi->xprslp, XPRS_SCALING, 163) );
       }
       else
       {
          CHECK_ZERO( lpi->messagehdlr, XPRSsetintcontrol(lpi->xprslp, XPRS_SCALING, 16) );
       }
-
+#else
+      if( ival == 0 )
+      {
+         CHECK_ZERO( lpi->messagehdlr, XPRSsetintcontrol(lpi->xprslp, XPRS_SCALINGMETHOD, 0) );
+      }
+      else if( ival == 1 )
+      {
+         /* equilibrium scaling */
+         CHECK_ZERO( lpi->messagehdlr, XPRSsetintcontrol(lpi->xprslp, XPRS_SCALINGMETHOD, 1) );
+      }
+      else
+      {
+         /* equilibrium plus Curtis-Reid scaling */
+         CHECK_ZERO( lpi->messagehdlr, XPRSsetintcontrol(lpi->xprslp, XPRS_SCALINGMETHOD, 4) );
+      }
+#endif
       break;
    case SCIP_LPPAR_PRESOLVING:
       assert(ival == TRUE || ival == FALSE);
