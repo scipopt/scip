@@ -51,6 +51,11 @@ Performance improvements
   the bounds of all variables; same deductions, less work per probing
 - restrict probing to enforced and conflict constraints among marked constraints to avoid excessive propagation
 
+Fixed bugs
+----------
+
+- include the original objective offset when converting solutions to exact arithmetic
+
 Interface changes
 -----------------
 
