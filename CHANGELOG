@@ -87,6 +87,7 @@ Miscellaneous
 -------------
 
 - the default CLOCKTYPE for test runs (make test) is now 2 (wall-clock time) if THREADS > 1
+- switched from deprecated XPRS_SCALING to XPRS_SCALINGMETHOD in Xpress interface when Xpress >= 48
 
 @section RN1010 SCIP 10.1.0
 ***************************
