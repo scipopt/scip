@@ -581,6 +581,11 @@ set(pairs_Issue
     "instances/Issue/3942.cip\;0\;default"
     "instances/Issue/3949.cip\;+infinity\;presolving_milp_off"
     "instances/Issue/4304.nl\;-42\;seed_1"
+    "instances/Issue/gh242.cip\;0.5\;default"
+    "instances/Issue/gh249.cip\;0.0\;default"
+    "instances/Issue/gh250.cip\;0.0\;default"
+    "instances/Issue/gh253.cip\;0.0\;default"
+    "instances/Issue/gh267.cip\;1.0\;default"
 )
 
 #
@@ -1400,7 +1405,6 @@ if(SCIP_WITH_EXACTSOLVE)
         # loop over all settings
         #
         foreach(setting ${settings_MIPEX})
-          if(NOT ((${basename} STREQUAL "enigma.mps") AND (${setting} STREQUAL "exact-exactlp") AND (${LPS} STREQUAL "msk")))  # certificate.cpp:3194 assert failing, #4261
             #
             # treat the instance as a tuple (list) of two values
             #
@@ -1416,7 +1420,6 @@ if(SCIP_WITH_EXACTSOLVE)
                                     FAIL_REGULAR_EXPRESSION "user parameter file <${PROJECT_SOURCE_DIR}/check/coverage/settings/${setting}.set> not found"
                                     DEPENDS scip-build
                                 )
-          endif()
         endforeach(setting)
     endforeach(instance ${instances_MIPEX})
     #
@@ -1428,9 +1431,6 @@ if(SCIP_WITH_EXACTSOLVE)
         # loop over all settings
         #
         foreach(setting ${settings_MIPEX})
-          if(NOT ((${basename} STREQUAL "enigma.mps") AND ((${setting} STREQUAL "exact-exactlp") OR (${setting} STREQUAL "exact-projshift")) AND (${LPS} STREQUAL "grb")))  # certificate.cpp:3194 assert failing, #4261
-          if(NOT ((${basename} STREQUAL "enigma.mps") AND (${setting} STREQUAL "exact-exactlp") AND (${LPS} STREQUAL "spx")))  # certificate.cpp:3194 assert failing, #4261
-          if(NOT ((${basename} STREQUAL "stein27.zpl") AND (${LPS} STREQUAL "cpx")))  # certificate.cpp:3194 assert failing, #4261
             #
             # treat the instance as a tuple (list) of two values
             #
@@ -1476,10 +1476,6 @@ if(SCIP_WITH_EXACTSOLVE)
                                  FAIL_REGULAR_EXPRESSION "Error"
                                  FAIL_REGULAR_EXPRESSION "Failed")
             endif()
-
-          endif()
-          endif()
-          endif()
         endforeach(setting)
     endforeach(instance ${instances_MIPEX})
 endif()

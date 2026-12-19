@@ -790,6 +790,8 @@ SCIP_RETCODE SCIPnodepqBound(
          if( node->depth == 0 )
             stat->rootlowerbound = SCIPsetInfinity(set);
 
+         SCIPvisualCutoffNode(stat->visual, set, stat, node, TRUE);
+
          if( set->exact_enable )
          {
             SCIP_RATIONAL* lowerboundexact = SCIPtreeGetLowerboundExact(tree, set);
@@ -837,9 +839,9 @@ SCIP_RETCODE SCIPnodepqBound(
             }
             else
                stat->lastlowerbound = lowerbound;
-         }
 
-         SCIPvisualCutoffNode(stat->visual, set, stat, node, TRUE);
+            SCIPvisualLowerbound(stat->visual, set, stat, lowerbound);
+         }
 
          /* free node memory */
          SCIP_CALL( SCIPnodeFree(&node, blkmem, set, stat, eventqueue, eventfilter, tree, lp) );

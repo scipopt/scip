@@ -26,6 +26,7 @@ Fixed bugs
   could be restricted to be on their bound even though this is disabled by default (constraints/nonlinear/checkvarlocks = t)
 - fixed that with constraints/nonlinear/checkvarlocks = b bound disjunction constraints were created also when it was possible
   to just change the variable type
+- for the domain propagation of nonlinear constraints, relax also fixed variables slightly with the default constraints/nonlinear/varboundrelax=r
 - ranged row propagation no longer creates artificial constraints from unchecked linear constraints, in particular
   from artificial constraints themselves, which could cascade into many redundant constraints causing memory exhaustion
 - reset coefficient state after setting objective offset in LP reader
@@ -39,6 +40,7 @@ Fixed bugs
 - consider all binary objective variables in the pseudoobj propagator to avoid invalid conflicts
 - set variable status in SCIPvarColumn(), SCIPvarColumnExact(), SCIPvarMultiaggregate(), SCIPvarMultiaggregateExact(), and node status in treeCreateProbingNode() after data allocation succeeds to enable freeing after data allocation fails
 - keep best passed solution in trysol heuristic also for maximization
+- set subscip-depth for subscip of repair heuristic
 - check bound array memory reallocations in conflictClearResolution()
 - fixed that the dynamic lookahead in branch_relpscost did not reset the dual gain sample count and mean at the start of
   each branching call
@@ -49,8 +51,32 @@ Fixed bugs
 - mark LP primal and dual feasible when ignoring instability if LP interface reports optimality
 - use SCIPintervalNegateReal() in safe cut generation to prevent the compiler from folding coef * (-bound) into -(coef * bound) and thereby producing invalid cuts
 - maintain cutoff bound when objective offset or scale changes especially to keep objective parallel constraints enforced
+- fixed wrong way of determining if flower inequality separation is called for the first time at current node.
+- fixed implicit deactivation of flower inequality separation upon freeTranform().
 - cut off node bounded by solution of aborted pricing before branching by applying bounding after storing it
 - continue only focus node interrupted before being solved while applying cut off to last node directly
+- constraint handler for Benders' cuts uses current node number instead of current node since the former may be reused.
+- fixed double-allocation of debug solution data upon SCIPcopy and added assertions to debug.c to make scanbuild happy.
+- handle constraint dependencies during IIS generation by postponing deletion of required constraints to ensure final irreducibility
+- correct equality logic in lpExactFlushChgCols() and lpExactFlushChgRows() to properly flush exact LP changes
+- unset solved status in SCIPlpExactLink() to maintain consistent exact LP state
+- reject floating-point solution in exactsol constraint check also without improving buffered solution
+- reset reparation result in exactsol constraint check to continue exact reparation after infeasible result
+- visualize lower bound also for root restoration in initSolve() and for node cutoff in SCIPnodeCutoff(), SCIPnodepqBound(), and SCIPnodeFocus()
+- fixed that variables that appear in only one constraint in a product with negative coefficient were possibly wrongly restricted to bounds
+- slightly relax some intermediate intervals during propagation of nonlinear constraints when this helps to avoid a cutoff
+- fixed monotonicity for log, entropy, and power expressions when the argument domain contains singularities
+- fixed that API function SCIPgetNPartialSols() was not visible (or exported) in shared libraries
+- fixed that coefficient of product expression was forgotten when writing into nl file
+- fixed that domain errors of entropy(x) where not correctly taken into account when simplifying and computing initial linear relaxation
+- fixed that expressions may have wrongly been considered to have already been visited by an expr iterator or been evaluated at the current point
+  after a reset of SCIP statistics (very rare or artificial cases)
+- fixed wrong linear estimators for convex expressions when the reference point where to linearize is slightly outside bounds in a nonconvex region
+- fixed wrong simplification of concatenated power expressions with negative odd integer exponents
+- fixed forward and backward domain propagation for some quotients
+- relax right-hand-side of bivariate linear inequalities derived by OBBT for bilinear terms using bound from dual solution of the OBBT LP
+- fixed reference point for overestimator of logarithm in an integer variable with value smaller 1.0
+- fixes issues when calling SCIPisStopped() at very early or late stages; in a future version, it may become disallowed to call SCIPisStopped() in stages before TRANSFORMED or after SOLVED
 - subdivide parallel edges of symmetry detection graphs, because they are not possibly correctly handled by graph automorphism tools
 - fixed wrong bookkeeping of expressions that have already been handled for detecting symmetries in cons_nonlinear
 
@@ -58,6 +84,12 @@ Examples and applications
 -------------------------
 
 - in application Coloring initialize coloring in heur_init to avoid non-deterministic behavior
+
+Miscellaneous
+-------------
+
+- the default CLOCKTYPE for test runs (make test) is now 2 (wall-clock time) if THREADS > 1
+- switched from deprecated XPRS_SCALING to XPRS_SCALINGMETHOD in Xpress interface when Xpress >= 48
 
 @section RN1010 SCIP 10.1.0
 ***************************

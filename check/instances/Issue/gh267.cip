@@ -1,0 +1,11 @@
+STATISTICS
+  Problem name : githubissue263
+OBJECTIVE
+  Sense : maximize
+VARIABLES
+  [integer] <x>: obj=0, original bounds=[0,2]
+  [integer] <y>: obj=0, original bounds=[0,2]
+  [continuous] <z>: obj=1, original bounds=[-10,10]
+CONSTRAINTS
+  [nonlinear] <objective>: <z> - (<x>+<y>)^(-1) <= 0;
+END

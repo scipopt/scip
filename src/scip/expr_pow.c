@@ -1713,12 +1713,11 @@ SCIP_DECL_EXPRSIMPLIFY(simplifyPow)
        */
       if( !EPSISINT(newexponent, 0.0) ||
           (EPSISINT(baseexponent, 0.0) && EPSISINT(exponent, 0.0)) ||
-          (EPSISINT(baseexponent, 0.0) && ((int)baseexponent) % 2 == 0) )
+          fmod(baseexponent, 2.0) == 0.0 )
       {
          SCIP_EXPR* aux;
 
-         if( EPSISINT(baseexponent, 0.0) && ((int)baseexponent) % 2 == 0 &&
-             (!EPSISINT(newexponent, 0.0) || ((int)newexponent) % 2 == 1) )
+         if( fmod(baseexponent, 2.0) == 0.0 && fmod(newexponent, 2.0) != 0.0 )
          {
             /* If base exponent was even integer and new exponent will be fractional,
              * then simplify to |expr|^newexponent to allow eval for expr < 0.
@@ -2404,6 +2403,10 @@ SCIP_DECL_EXPRMONOTONICITY(monotonicityPow)
    exponent = SCIPgetExponentExprPow(expr);
    expisint = EPSISINT(exponent, 0.0); /*lint !e835*/
 
+   /* if singularity at 0 is within the domain, then pow() cannot be monotone */
+   if( exponent < 0.0 && inf <= 0.0 && sup >= 0.0 )
+      return SCIP_OKAY;
+
    if( expisint )
    {
       SCIP_Bool expisodd = ceil(exponent/2) != exponent/2;
@@ -2428,15 +2431,16 @@ SCIP_DECL_EXPRMONOTONICITY(monotonicityPow)
             *result = exponent >= 0.0 ? SCIP_MONOTONE_DEC : SCIP_MONOTONE_INC;
       }
    }
-   else
+   else if( inf >= 0.0 )
    {
-      /* note that the expression is not defined for negative input values
-       *
-       * - increasing iff exponent >= 0
+      /* - increasing iff exponent >= 0
        * - decreasing iff exponent <= 0
        */
       *result = exponent >= 0.0 ? SCIP_MONOTONE_INC : SCIP_MONOTONE_DEC;
    }
+   /* else: x^p with fractional p and x possibly negative
+    * cannot declare as monotone, since this could lead to invalid variable fixings
+    */
 
    return SCIP_OKAY;
 }
@@ -2542,7 +2546,7 @@ SCIP_DECL_EXPRSIMPLIFY(simplifySignpower)
    }
 
    /* enforces SPOW6 */
-   if( EPSISINT(exponent, 0.0) && ((int)exponent) % 2 == 1 )
+   if( fmod(exponent, 2.0) == 1.0 )
    {
       SCIP_EXPR* aux;
 
@@ -2593,7 +2597,7 @@ SCIP_DECL_EXPRSIMPLIFY(simplifySignpower)
       SCIP_EXPR* aux;
       SCIP_Real newexponent;
 
-      assert(((int)exponent) % 2 == 0 ); /* odd case should have been handled by SPOW6 */
+      assert(fmod(exponent, 2.0) == 0.0); /* odd case should have been handled by SPOW6 */
 
       newexponent = SCIPgetExponentExprPow(base) * exponent;
       SCIP_CALL( SCIPcreateExprSignpower(scip, &aux, SCIPexprGetChildren(base)[0], newexponent,

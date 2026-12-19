@@ -926,24 +926,30 @@ SCIP_DECL_EXPR_INTEVALVAR(intEvalVarBoundTightening)
 
       case 'r' : /* relax by relative value */
       {
+         SCIP_Real minrelax;
+
          /* do not look at integer variables, they already have integral bounds, so wouldn't be relaxed */
          if( SCIPvarIsIntegral(var) )
             break;
 
          /* relax bounds by epsilon*max(1,|bnd|), instead of just epsilon as in case 'a', thus we trust the first log(epsilon) digits
           * however, when domains get small, relaxing can excessively weaken bound tightening, thus do only fraction of |ub-lb| if that is smaller
+          * (but if variable is fixed, lb=ub, to nonintegral value then still relax by epsilon)
           * further, do not relax beyond next integer value
           */
+         minrelax = 0.001 * REALABS(ub-lb);
+         if( minrelax == 0.0 && !EPSISINT(lb, 0.0) )  /*lint !e835*/
+            minrelax = 0.001 * SCIPepsilon(scip);
          if( !SCIPisInfinity(scip, -lb) )
          {
             SCIP_Real bnd = floor(lb);
-            lb = MAX(bnd, lb - MIN(conshdlrdata->varboundrelaxamount * MAX(1.0, REALABS(lb)), 0.001 * REALABS(ub-lb)));
+            lb = MAX(bnd, lb - MIN(conshdlrdata->varboundrelaxamount * MAX(1.0, REALABS(lb)), minrelax));
          }
 
          if( !SCIPisInfinity(scip, ub) )
          {
             SCIP_Real bnd = ceil(ub);
-            ub = MIN(bnd, ub + MIN(conshdlrdata->varboundrelaxamount * MAX(1.0, REALABS(ub)), 0.001 * REALABS(ub-lb)));
+            ub = MIN(bnd, ub + MIN(conshdlrdata->varboundrelaxamount * MAX(1.0, REALABS(ub)), minrelax));
          }
 
          break;
@@ -5772,6 +5778,8 @@ SCIP_RETCODE presolveSingleLockedVars(
              * call to SCIPregisterExprUsageNonlinear() in detectNlhdlrs() in canonicalize
              */
             productactivity = SCIPexprGetActivity(child);
+            if( coef < 0.0 )
+               SCIPintervalSetBounds(&productactivity, -productactivity.sup, -productactivity.inf);
 
             /* check whether variables in even-powered factor terms can be restricted to bounds (as in SCIPisExprPower() below) */
             keepevenpower = (haslhs && productactivity.inf >= 0.0) || (hasrhs && productactivity.sup <= 0.0);
@@ -10118,7 +10126,6 @@ SCIP_Bool isEvenOperator(
    else if( SCIPisExprPower(scip, expr) )
    {
       SCIP_Real exponent;
-      int safeexponent;
 
       /* only consider expressions corresponding to an even power */
       SCIP_CALL_ABORT( SCIPgetSymDataExpr(scip, expr, &symdata) );
@@ -10128,13 +10135,12 @@ SCIP_Bool isEvenOperator(
       exponent = SCIPgetSymExprdataConstants(symdata)[0];
       SCIP_CALL_ABORT( SCIPfreeSymDataExpr(scip, &symdata) );
 
-      /* check whether the exponent is an even integer */
-      if( !SCIPisIntegral(scip, exponent) || SCIPisLE(scip, exponent, 0.0) )
+      /* check whether the exponent is a positive integer */
+      if( !SCIPisPositive(scip, exponent) || !SCIPisIntegral(scip, exponent) )
          return FALSE;
 
-      /* deal with numerics */
-      safeexponent = (int) (exponent + 0.5);
-      if( safeexponent % 2 != 0 )
+      /* check whether exponent is odd */
+      if( ((int)SCIPround(scip, exponent) & 1) != 0 )
          return FALSE;
 
       *hasvalue = TRUE;
@@ -15130,11 +15136,18 @@ SCIP_RETCODE SCIPtightenExprIntervalNonlinear(
       return SCIP_OKAY;
    }
 
-   /* tighten newbounds w.r.t. existing expr->propbounds or activity */
+   /* tighten newbounds w.r.t. existing expr->propbounds and activity */
    if( ownerdata->propboundstag == conshdlrdata->curpropboundstag )
    {
       /* if already having propbounds in expr, then tighten newbounds by propbounds */
       SCIPintervalIntersectEps(&newbounds, SCIPepsilon(scip), ownerdata->propbounds, newbounds);
+
+      /* check again against activity; if it is disjunct from newbounds, we would get a cutoff
+       * but if newbounds and activity are very close, then we may prefer to continue after relaxing newbounds
+       * we can achieve this by the "eps-intersection" with the activity (as in the else-case below)
+       */
+      if( !SCIPintervalIsEmpty(SCIP_INTERVAL_INFINITY, newbounds) )
+         SCIPintervalIntersectEps(&newbounds, SCIPepsilon(scip), SCIPexprGetActivity(expr), newbounds);
    }
    else
    {
@@ -15143,8 +15156,9 @@ SCIP_RETCODE SCIPtightenExprIntervalNonlinear(
        */
       SCIPintervalIntersectEps(&newbounds, SCIPepsilon(scip), SCIPexprGetActivity(expr), newbounds);
    }
+
 #ifdef DEBUG_PROP
-   SCIPdebugMsg(scip, " applied %s: [%.20g,%.20g]\n", ownerdata->propboundstag == conshdlrdata->curpropboundstag ? "previous propbounds" : "activity", newbounds.inf, newbounds.sup);
+   SCIPdebugMsg(scip, " applied %s: [%.20g,%.20g]\n", ownerdata->propboundstag == conshdlrdata->curpropboundstag ? "previous propbounds and activity" : "activity", newbounds.inf, newbounds.sup);
 #endif
 
    /* check if the new bounds lead to an empty interval */
