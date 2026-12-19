@@ -3970,11 +3970,15 @@ SCIP_RETCODE SCIPbendersExec(
     * If the solution is non-improving, the result FEASIBLE is returned. While this may be incorrect w.r.t to the
     * Benders' subproblems, this solution will never be the optimal solution. A non-improving solution may be used
     * within LNS primal heuristics. If this occurs, the improving solution, if found, will be checked by the solving
-    * the Benders' decomposition subproblems.
+    * the Benders' decomposition subproblems. Before the problem is solved, a solution with the same objective value
+    * as the incumbent is checked, since it may replace the incumbent.
     * TODO: Add a parameter to control this behaviour.
     */
-   if( checkint && SCIPsetIsLE(set, SCIPgetPrimalbound(set->scip)*(int)SCIPgetObjsense(set->scip),
-         SCIPgetSolOrigObj(set->scip, sol)*(int)SCIPgetObjsense(set->scip)) )
+   if( checkint && (SCIPsetGetStage(set) >= SCIP_STAGE_SOLVED
+         ? SCIPsetIsLE(set, SCIPgetPrimalbound(set->scip)*(int)SCIPgetObjsense(set->scip),
+            SCIPgetSolOrigObj(set->scip, sol)*(int)SCIPgetObjsense(set->scip))
+         : SCIPsetIsLT(set, SCIPgetPrimalbound(set->scip)*(int)SCIPgetObjsense(set->scip),
+            SCIPgetSolOrigObj(set->scip, sol)*(int)SCIPgetObjsense(set->scip))) )
    {
       (*result) = SCIP_DIDNOTRUN;
       return SCIP_OKAY;
