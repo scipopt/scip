@@ -116,6 +116,9 @@ SCIP_RETCODE SCIPstatCreate(
    (*stat)->marked_nvaridx = 0;
    (*stat)->marked_ncolidx = 0;
    (*stat)->marked_nrowidx = 0;
+   (*stat)->exprlastvisitedtag = 0;
+   (*stat)->exprlastsoltag = 0;
+   (*stat)->exprlastdifftag = 0;
    (*stat)->subscipdepth = 0;
    (*stat)->detertimecnt = 0.0;
    (*stat)->nreoptruns = 0;
@@ -359,9 +362,6 @@ void SCIPstatReset(
    stat->ninitconssadded = 0;
    stat->nactiveconssadded = 0;
    stat->externmemestim = 0;
-   stat->exprlastvisitedtag = 0;
-   stat->exprlastsoltag = 0;
-   stat->exprlastdifftag = 0;
    stat->nrunsbeforefirst = -1;
    stat->firstprimalheur = NULL;
    stat->firstprimaltime = SCIP_DEFAULT_INFINITY;

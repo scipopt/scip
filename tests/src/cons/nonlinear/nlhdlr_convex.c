@@ -54,7 +54,9 @@ static SCIP_NLHDLR* nlhdlr = NULL;
 
 /* creates scip, problem, includes nonlinear constraint handler, creates and adds variables */
 static
-void setup(void)
+void setup(
+   SCIP_Bool largeupper
+   )
 {
    SCIP_CALL( SCIPcreate(&scip) );
    SCIP_CALL( SCIPincludeDefaultPlugins(scip) );
@@ -75,8 +77,8 @@ void setup(void)
    /* go to SOLVING stage */
    SCIP_CALL( TESTscipSetStage(scip, SCIP_STAGE_SOLVING, TRUE) );
 
-   SCIP_CALL( SCIPcreateVarBasic(scip, &x_1, "x1", 0.0, 4.0, 0.0, SCIP_VARTYPE_CONTINUOUS) );
-   SCIP_CALL( SCIPcreateVarBasic(scip, &x_2, "x2", 0.0, 4.0, 0.0, SCIP_VARTYPE_CONTINUOUS) );
+   SCIP_CALL( SCIPcreateVarBasic(scip, &x_1, "x1", SCIPepsilon(scip), largeupper ? 5.0 : 3.99, 0.0, SCIP_VARTYPE_CONTINUOUS) );
+   SCIP_CALL( SCIPcreateVarBasic(scip, &x_2, "x2", SCIPepsilon(scip), largeupper ? 10.0 : 4.0, 0.0, SCIP_VARTYPE_CONTINUOUS) );
    SCIP_CALL( SCIPcreateVarBasic(scip, &x_3, "x3", 1.0, 4.0, 0.0, SCIP_VARTYPE_INTEGER) );
    SCIP_CALL( SCIPaddVar(scip, x_1) );
    SCIP_CALL( SCIPaddVar(scip, x_2) );
@@ -164,6 +166,8 @@ SCIP_RETCODE detect(
 /* tests detection of convex/concave subexpressions */
 void test_nlhdlrconvex_detect(void)
 {
+   setup(FALSE);
+
    SCIP_CALL( SCIPsetBoolParam(scip, "nlhdlr/convex/extendedform", FALSE) );
 
    detect("exp(exp(<x1>))", SCIP_EXPRCURV_CONVEX, FALSE);
@@ -213,6 +217,8 @@ void test_nlhdlrconvex_detectquad(void)
    SCIP_Bool isquadratic;
    int nquadexprs;
    int i;
+
+   setup(FALSE);
 
    /* need Lapack for convexity check to succeed at the moment */
    if( !SCIPisIpoptAvailableIpopt() )
@@ -427,6 +433,8 @@ void test_nlhdlrconvex_estimate(void)
    SCIP_Real constant = 0.0;
    SCIP_SOL* sol;
 
+   setup(TRUE);
+
    SCIP_CALL( SCIPsetBoolParam(scip, "nlhdlr/convex/extendedform", FALSE) );
 
    SCIPcreateSol(scip, &sol, NULL);
@@ -450,7 +458,8 @@ void test_nlhdlrconvex_estimate(void)
    SCIPfreeSol(scip, &sol);
 }
 
-void setUp(void) { setup(); }
+/* empty, because setup() is slightly different between tests */
+void setUp(void) { }
 
 void tearDown(void) { teardown(); }
 

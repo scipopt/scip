@@ -1,0 +1,12 @@
+STATISTICS
+  Problem name : githubissue249
+OBJECTIVE
+  Sense : minimize
+VARIABLES
+  [integer] <x>: obj=0, original bounds=[-2,2]
+  [integer] <y>: obj=0, original bounds=[-2,2]
+  [continuous] <z>: obj=1, original bounds=[0,2]
+CONSTRAINTS
+  [linear] <domain>: <x> + <y> >= 1;
+  [nonlinear] <graph>: <z> - log(<x>+<y>) == 0;
+END

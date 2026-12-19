@@ -146,7 +146,8 @@ EXCLUDENODES    ?= none
 SLURMACCOUNT    ?= default
 PYTHON          ?= none
 EMPHBENCHMARK   ?= true
-CLOCKTYPE       ?= 1
+# CLOCKTYPE=1 (cpu) if THREADS <= 1, else 2 (wall)
+CLOCKTYPE       ?= $(intcmp $(THREADS),1,1,1,2)
 KEEPSOL         ?= true
 
 # third party testing parameters
@@ -178,7 +179,7 @@ SPLINT          ?= splint
 SCIP_VERSION_MAJOR = 11
 SCIP_VERSION_MINOR = 0
 SCIP_VERSION_PATCH = 0
-SCIP_VERSION_API = 169
+SCIP_VERSION_API = 172
 SCIP_VERSION = $(SCIP_VERSION_MAJOR).$(SCIP_VERSION_MINOR).$(SCIP_VERSION_PATCH)
 
 #-----------------------------------------------------------------------------

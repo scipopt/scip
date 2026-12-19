@@ -129,6 +129,8 @@ SCIP_RETCODE chgBounds(
    SCIP_CALL( SCIPchgVarLbGlobal(scip, var, lb) );
    SCIP_CALL( SCIPchgVarUbGlobal(scip, var, ub) );
 
+   /* SCIPinfoMessage(scip, NULL, "<%s> = [%g,%g]\n", SCIPvarGetName(var), lb, ub); */
+
    return SCIP_OKAY;
 }
 
@@ -194,8 +196,11 @@ void test_monotonicity_entropy(void)
    SCIP_CALL( chgBounds(x, exp(-1.0) - 0.1, exp(-1.0) + 0.1) );
    SCIP_CALL( testMonotonicity(0, SCIP_MONOTONE_UNKNOWN) );
 
-   SCIP_CALL( chgBounds(x, -10.0, exp(-1.0)) );
+   SCIP_CALL( chgBounds(x, SCIPepsilon(scip), exp(-1.0)) );
    SCIP_CALL( testMonotonicity(0, SCIP_MONOTONE_INC) );
+
+   SCIP_CALL( chgBounds(x, -10.0, exp(-1.0)) );
+   SCIP_CALL( testMonotonicity(0, SCIP_MONOTONE_UNKNOWN) );
 
    SCIP_CALL( chgBounds(x, exp(-1.0), 10.0) );
    SCIP_CALL( testMonotonicity(0, SCIP_MONOTONE_DEC) );
@@ -215,8 +220,11 @@ void test_monotonicity_log(void)
 {
    SCIP_CALL( createExpr("log(<x>[C])", "log") );
 
-   SCIP_CALL( chgBounds(x, -SCIPinfinity(scip), SCIPinfinity(scip)) );
+   SCIP_CALL( chgBounds(x, SCIPepsilon(scip), SCIPinfinity(scip)) );
    SCIP_CALL( testMonotonicity(0, SCIP_MONOTONE_INC) );
+
+   SCIP_CALL( chgBounds(x, -SCIPepsilon(scip), SCIPinfinity(scip)) );
+   SCIP_CALL( testMonotonicity(0, SCIP_MONOTONE_UNKNOWN) );
 }
 
 /* check for pow expressions */
@@ -245,32 +253,32 @@ void test_monotonicity_pow(void)
    SCIP_CALL( chgBounds(x, 0.0, SCIPinfinity(scip)) );
    SCIP_CALL( testMonotonicity(0, SCIP_MONOTONE_INC) );
    SCIP_CALL( chgBounds(x, -1.0, 1.0) );
-   SCIP_CALL( testMonotonicity(0, SCIP_MONOTONE_INC) );
+   SCIP_CALL( testMonotonicity(0, SCIP_MONOTONE_UNKNOWN) );
 
    SCIP_CALL( createExpr("<x>[C]^(-1)", "pow") );
 
-   SCIP_CALL( chgBounds(x, 0.0, SCIPinfinity(scip)) );
+   SCIP_CALL( chgBounds(x, SCIPepsilon(scip), SCIPinfinity(scip)) );
    SCIP_CALL( testMonotonicity(0, SCIP_MONOTONE_DEC) );
-   SCIP_CALL( chgBounds(x, -SCIPinfinity(scip), 0.0) );
+   SCIP_CALL( chgBounds(x, -SCIPinfinity(scip), -SCIPepsilon(scip)) );
    SCIP_CALL( testMonotonicity(0, SCIP_MONOTONE_DEC) );
    SCIP_CALL( chgBounds(x, -1.0, 1.0) );
    SCIP_CALL( testMonotonicity(0, SCIP_MONOTONE_UNKNOWN) );
 
    SCIP_CALL( createExpr("<x>[C]^(-2)", "pow") );
 
-   SCIP_CALL( chgBounds(x, 0.0, SCIPinfinity(scip)) );
+   SCIP_CALL( chgBounds(x, SCIPepsilon(scip), SCIPinfinity(scip)) );
    SCIP_CALL( testMonotonicity(0, SCIP_MONOTONE_DEC) );
-   SCIP_CALL( chgBounds(x, -SCIPinfinity(scip), 0.0) );
+   SCIP_CALL( chgBounds(x, -SCIPinfinity(scip), -SCIPepsilon(scip)) );
    SCIP_CALL( testMonotonicity(0, SCIP_MONOTONE_INC) );
    SCIP_CALL( chgBounds(x, -1.0, 1.0) );
    SCIP_CALL( testMonotonicity(0, SCIP_MONOTONE_UNKNOWN) );
 
    SCIP_CALL( createExpr("<x>[C]^(-0.5)", "pow") );
 
-   SCIP_CALL( chgBounds(x, 0.0, SCIPinfinity(scip)) );
+   SCIP_CALL( chgBounds(x, SCIPepsilon(scip), SCIPinfinity(scip)) );
    SCIP_CALL( testMonotonicity(0, SCIP_MONOTONE_DEC) );
    SCIP_CALL( chgBounds(x, -1.0, 1.0) );
-   SCIP_CALL( testMonotonicity(0, SCIP_MONOTONE_DEC) );
+   SCIP_CALL( testMonotonicity(0, SCIP_MONOTONE_UNKNOWN) );
 
    SCIP_CALL( createExpr("signpower(<x>,2)", "signpower") );
 

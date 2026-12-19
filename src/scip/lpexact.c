@@ -2209,7 +2209,7 @@ SCIP_RETCODE lpExactFlushChgCols(
 
          if( col->objchanged )
          {
-            if( SCIPrationalIsEQ(col->flushedobj, col->obj) ) /*lint !e777*/
+            if( !SCIPrationalIsEQ(col->flushedobj, col->obj) )
             {
                assert(nobjchg < lp->ncols);
                objind[nobjchg] = col->lpipos;
@@ -2222,7 +2222,7 @@ SCIP_RETCODE lpExactFlushChgCols(
 
          if( col->lbchanged || col->ubchanged )
          {
-            if( !SCIPrationalIsEQ(col->flushedlb, col->lb) || !SCIPrationalIsEQ(col->flushedub, col->ub) ) /*lint !e777*/
+            if( !SCIPrationalIsEQ(col->flushedlb, col->lb) || !SCIPrationalIsEQ(col->flushedub, col->ub) )
             {
                assert(nbdchg < lp->ncols);
                bdind[nbdchg] = col->lpipos;
@@ -2341,7 +2341,7 @@ SCIP_RETCODE lpExactFlushChgRows(
 
             SCIPrationalDiff(newlhs, row->lhs, row->constant);
             SCIPrationalDiff(newrhs, row->rhs, row->constant);
-            if( SCIPrationalIsEQ(row->flushedlhs, newlhs) || SCIPrationalIsEQ(row->flushedrhs, newrhs) ) /*lint !e777*/
+            if( !SCIPrationalIsEQ(row->flushedlhs, newlhs) || !SCIPrationalIsEQ(row->flushedrhs, newrhs) )
             {
                assert(nchg < lp->nrows);
                ind[nchg] = row->lpipos;
@@ -3722,7 +3722,7 @@ SCIP_RETCODE SCIPlpExactLink(
    assert(lpexact != NULL);
    assert(blkmem != NULL);
 
-   SCIPsetDebugMsg(set, "flushing exact LP changes: old (%d cols, %d rows), nchgcols=%d, nchgrows=%d, firstchgcol=%d, firstchgrow=%d, new (%d cols, %d rows), flushed=%u\n",
+   SCIPsetDebugMsg(set, "linking exact LP changes: old (%d cols, %d rows), nchgcols=%d, nchgrows=%d, firstchgcol=%d, firstchgrow=%d, new (%d cols, %d rows), flushed=%u\n",
       lpexact->nlpicols, lpexact->nlpirows, lpexact->nchgcols, lpexact->nchgrows, lpexact->lpifirstchgcol, lpexact->lpifirstchgrow, lpexact->ncols, lpexact->nrows, lpexact->flushed);
 
    if( !lpexact->flushed )
@@ -3759,6 +3759,10 @@ SCIP_RETCODE SCIPlpExactLink(
 
          SCIP_CALL( rowExactLink(row, blkmem, set, eventqueue, lpexact) );
       }
+
+      /* mark the exact LP unsolved */
+      lpexact->solved = FALSE;
+      lpexact->lpsolstat = SCIP_LPSOLSTAT_NOTSOLVED;
 
       checkLinks(lpexact);
    }

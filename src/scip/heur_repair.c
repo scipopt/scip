@@ -586,6 +586,8 @@ SCIP_RETCODE applyRepair(
    SCIP_CALL( SCIPcreateProb(subscip, probname, NULL, NULL, NULL, NULL, NULL, NULL, NULL) );
    assert(!SCIPisExact(subscip));
 
+   SCIPsetSubscipDepth(subscip, SCIPgetSubscipDepth(scip) + 1);
+
    /* a trivial feasible solution can be constructed if violations are modeled with slack variables */
    if( heurdata->useslackvars )
    {

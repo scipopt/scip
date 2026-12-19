@@ -1597,14 +1597,40 @@ SCIP_RETCODE estimateGradient(
 
    *success = FALSE;
 
-   SCIP_CALL( estimateGradientInner(scip, nlhdlrexprdata, sol, rowprep, success) );
+   nlhdlrdata = SCIPnlhdlrGetData(nlhdlr);
+   assert(nlhdlrdata != NULL);
+
+   if( nlhdlrdata->evalsol == NULL )
+   {
+      SCIP_CALL( SCIPcreateSol(scip, &nlhdlrdata->evalsol, NULL) );
+   }
+
+   /* copy sol into evalsol, thereby ensuring variable values are within bounds,
+    * since the function may not be convex outside the bounds
+    */
+   for( i = 0; i < nlhdlrexprdata->nleafs; ++i )
+   {
+      SCIP_VAR* var;
+      SCIP_Real lb;
+      SCIP_Real ub;
+      SCIP_Real val;
+
+      var = SCIPgetVarExprVar(nlhdlrexprdata->leafexprs[i]);
+      assert(var != NULL);
+
+      lb = SCIPvarGetLbGlobal(var);
+      ub = SCIPvarGetUbGlobal(var);
+      val = SCIPgetSolVal(scip, sol, var);
+      val = MIN(ub, MAX(lb, val));
+
+      SCIP_CALL( SCIPsetSolVal(scip, nlhdlrdata->evalsol, var, val) );
+   }
+
+   SCIP_CALL( estimateGradientInner(scip, nlhdlrexprdata, nlhdlrdata->evalsol, rowprep, success) );
 
    /* if succeeded, then there was no gradient evaluation error, so we are done */
    if( *success )
       return SCIP_OKAY;
-
-   nlhdlrdata = SCIPnlhdlrGetData(nlhdlr);
-   assert(nlhdlrdata != NULL);
 
    /* we take maxperturb == 0 as signal to not try perturbation */
    if( nlhdlrdata->maxperturb == 0.0 )
@@ -1614,11 +1640,6 @@ SCIP_RETCODE estimateGradient(
    }
 
    SCIPdebugMsg(scip, "gradient evaluation error, try perturbed point\n");
-
-   if( nlhdlrdata->evalsol == NULL )
-   {
-      SCIP_CALL( SCIPcreateSol(scip, &nlhdlrdata->evalsol, NULL) );
-   }
 
    if( nlhdlrdata->randnumgen == NULL )
    {
@@ -1655,11 +1676,14 @@ SCIP_RETCODE estimateGradient(
       else
          val += p;
 
-      /* if still exceeding bound, then |ub-lb| < 2*maxperturb and we pick a random value between bounds
-       * (if ub-lb < 2eps, then SCIPrandomGetReal() still gives a reasonable number in [lb,ub])
-       */
+      /* if still exceeding bound, then |ub-lb| < 2*maxperturb and we pick a random value between bounds */
       if( val <= lb || val >= ub )
-         val = SCIPrandomGetReal(nlhdlrdata->randnumgen, lb + SCIPepsilon(scip), ub - SCIPepsilon(scip));
+      {
+         if( ub - lb >= 2.0 * SCIPepsilon(scip) )
+            val = SCIPrandomGetReal(nlhdlrdata->randnumgen, lb + SCIPepsilon(scip), ub - SCIPepsilon(scip));
+         else
+            val = (lb + ub) / 2.0;
+      }
 
       SCIP_CALL( SCIPsetSolVal(scip, nlhdlrdata->evalsol, var, val) );
    }
@@ -1705,6 +1729,12 @@ SCIP_RETCODE estimateConvexSecant(
    assert(var != NULL);
 
    x = SCIPgetSolVal(scip, sol, var);
+
+   /* the solution may violate the bounds of var within tolerances, but the function may not be convex there */
+   if( x < SCIPvarGetLbGlobal(var) )
+      x = SCIPvarGetLbGlobal(var);
+   else if( x > SCIPvarGetUbGlobal(var) )
+      x = SCIPvarGetUbGlobal(var);
 
 #ifdef SCIP_DEBUG
    SCIPinfoMessage(scip, NULL, "estimate expression ");

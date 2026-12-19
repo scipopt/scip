@@ -65,9 +65,9 @@ else:
     commands.getoutput('sed -i "s/^SCIP_VERSION_MAJOR.*/SCIP_VERSION_MAJOR = %-s/" make/make.project' % newmajor)
     commands.getoutput('sed -i "s/^SCIP_VERSION_MINOR.*/SCIP_VERSION_MINOR = %-s/" make/make.project' % newminor)
     commands.getoutput('sed -i "s/^SCIP_VERSION_PATCH.*/SCIP_VERSION_PATCH = %-s/" make/make.project' % newpatch)
-    commands.getoutput('sed -i "s/set(SCIP_VERSION_MAJOR %s)/set(SCIP_VERSION_MAJOR %s)/" CMakeLists.txt' %(oldmajor, newmajor))
-    commands.getoutput('sed -i "s/set(SCIP_VERSION_MINOR %s)/set(SCIP_VERSION_MINOR %s)/" CMakeLists.txt' %(oldminor, newminor))
-    commands.getoutput('sed -i "s/set(SCIP_VERSION_PATCH %s)/set(SCIP_VERSION_PATCH %s)/" CMakeLists.txt' %(oldpatch, newpatch))
+    commands.getoutput('sed -i "s/set(SCIP_VERSION_MAJOR %s/set(SCIP_VERSION_MAJOR %s/" CMakeLists.txt' %(oldmajor, newmajor))
+    commands.getoutput('sed -i "s/set(SCIP_VERSION_MINOR %s/set(SCIP_VERSION_MINOR %s/" CMakeLists.txt' %(oldminor, newminor))
+    commands.getoutput('sed -i "s/set(SCIP_VERSION_PATCH %s/set(SCIP_VERSION_PATCH %s/" CMakeLists.txt' %(oldpatch, newpatch))
 
     if newapiversion != oldapiversion:
         print("\nAPI versions before the change:")
@@ -75,7 +75,7 @@ else:
         if newminor != "0" or newpatch != "0":
             print("\nWarning: API version increased for what does not seem to be the master branch (version %s)" %(newversionstring))
         commands.getoutput('sed -i "s/^SCIP_VERSION_API.*/SCIP_VERSION_API = %-s/" make/make.project' % newapiversion)
-        commands.getoutput('sed -i "s/set(SCIP_VERSION_API [0-9]*)/set(SCIP_VERSION_API %s)/" CMakeLists.txt' \
+        commands.getoutput('sed -i "s/set(SCIP_VERSION_API [0-9]*/set(SCIP_VERSION_API %s/" CMakeLists.txt' \
                            %(newapiversion))
         print("\nAPI versions after the change:")
         print(commands.getoutput('grep -e "APIVERSION" -e "SCIP_VERSION_API" make/make.project CMakeLists.txt'))

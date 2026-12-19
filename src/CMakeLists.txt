@@ -29,8 +29,12 @@ set(CMAKE_VISIBILITY_INLINES_HIDDEN 1)
 # Link-time optimization.
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ${SCIP_HAS_LTO})
    
-# Enforce also object libraries to have PIC.
-set(CMAKE_POSITION_INDEPENDENT_CODE ${BUILD_SHARED_LIBS})
+# We use object libraries to avoid double-compilation, e.g., for liblpi and libscip.
+# These do not have a sensible default value for position-independent code.
+# So unless the user sets it manually, we set CMAKE_POSITION_INDEPENDENT_CODE based on BUILD_SHARED_LIBS.
+if(NOT DEFINED CMAKE_POSITION_INDEPENDENT_CODE)
+   set(CMAKE_POSITION_INDEPENDENT_CODE ${BUILD_SHARED_LIBS})
+endif()
 
 # These will be publicly exposed to users of all libraries we generate.
 # Note that for object libraries we still import it privately.
@@ -61,6 +65,7 @@ target_link_libraries(private_dependencies
       $<$<BOOL:${SCIP_HAS_BLISS}>:Bliss::libbliss>
       $<$<BOOL:${SCIP_HAS_CURSES}>:Curses::Curses>
       $<$<BOOL:${SCIP_HAS_CONOPT}>:CONOPT::CONOPT>
+      $<$<BOOL:${SCIP_HAS_BOOST}>:Boost::boost>
       $<$<BOOL:${SCIP_HAS_GMP}>:GMP::GMP>
       $<$<BOOL:${SCIP_HAS_IPOPT}>:Ipopt::Ipopt>
       $<$<BOOL:${SCIP_HAS_LAPACK}>:LAPACK::LAPACK>
@@ -651,6 +656,7 @@ add_library(objects_base OBJECT
    scip/solve.c
    scip/stat.c
    scip/sym.c
+   scip/sym_folding.c
    scip/sym_lexorbred.c
    scip/sym_rowcol.c
    scip/sym_sst.c
@@ -1294,6 +1300,7 @@ foreach(header_file
       scip/struct_visual.h
       scip/datatree.h
       scip/sym.h
+      scip/sym_folding.h
       scip/sym_lexorbred.h
       scip/sym_rowcol.h
       scip/sym_sst.h

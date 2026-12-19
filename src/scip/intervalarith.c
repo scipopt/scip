@@ -36,6 +36,7 @@
 
 #include <stdlib.h>
 #include <assert.h>
+#include <limits.h>
 #include <math.h>
 
 #include "scip/def.h"
@@ -2034,6 +2035,37 @@ void SCIPintervalPowerScalar(
             resultant->sup = SCIPnextafter(pow(operand1.inf, operand2), SCIP_REAL_MAX);
          }
       }
+   }
+   else if( operand2 > INT_MAX || operand2 < INT_MIN )
+   {  /* x^n with x < 0 and integer n beyond the int range: x^n = (-1)^n (-x)^n */
+      SCIP_INTERVAL negpart;
+
+      assert(op2isint);
+
+      negpart.inf = operand1.sup < 0.0 ? -operand1.sup : 0.0;
+      negpart.sup = -operand1.inf;
+      SCIPintervalPowerScalar(infinity, &negpart, negpart, operand2);
+
+      if( fmod(operand2, 2.0) != 0.0 )
+      {
+         SCIP_Real tmp;
+
+         tmp = negpart.inf;
+         negpart.inf = -negpart.sup;
+         negpart.sup = -tmp;
+      }
+
+      if( operand1.sup > 0.0 )
+      {
+         SCIP_INTERVAL pospart;
+
+         pospart.inf = 0.0;
+         pospart.sup = operand1.sup;
+         SCIPintervalPowerScalar(infinity, &pospart, pospart, operand2);
+         SCIPintervalUnify(resultant, negpart, pospart);
+      }
+      else
+         *resultant = negpart;
    }
    else if( operand1.sup <= 0.0 )
    {  /* more difficult case: x^n with x < 0; we now know, that n is integer */

@@ -296,25 +296,6 @@ int SCIPptrarrayGetMaxIdx(
    );
 
 
-/* SCIP disjoint set data structure
- *
- * internal disjoint set functions (see \ref DisjointSet for public methods)
- */
-
-/** creates a disjoint set (union find) structure \p djset for \p ncomponents many components (of size one) */
-SCIP_RETCODE SCIPdisjointsetCreate(
-   SCIP_DISJOINTSET**    djset,              /**< disjoint set (union find) data structure */
-   BMS_BLKMEM*           blkmem,             /**< block memory */
-   int                   ncomponents         /**< number of components */
-   );
-
-/** frees the disjoint set (union find) data structure */
-void SCIPdisjointsetFree(
-   SCIP_DISJOINTSET**    djset,              /**< pointer to disjoint set (union find) data structure */
-   BMS_BLKMEM*           blkmem              /**< block memory */
-   );
-
-
 /** SCIP digraph functions
  *
  * internal digraph functions (see \ref DirectedGraph for public digraph methods)

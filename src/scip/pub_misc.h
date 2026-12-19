@@ -1796,6 +1796,22 @@ void SCIPbtSetRoot(
  * disjoint set data structure
  */
 
+/** creates a disjoint set (union find) structure \p djset for \p ncomponents many components (of size one) */
+SCIP_EXPORT
+SCIP_RETCODE SCIPdisjointsetCreate(
+   SCIP_DISJOINTSET**    djset,              /**< disjoint set (union find) data structure */
+   BMS_BLKMEM*           blkmem,             /**< block memory */
+   int                   ncomponents         /**< number of components */
+   );
+
+/** frees the disjoint set (union find) data structure */
+SCIP_EXPORT
+void SCIPdisjointsetFree(
+   SCIP_DISJOINTSET**    djset,              /**< pointer to disjoint set (union find) data structure */
+   BMS_BLKMEM*           blkmem              /**< block memory */
+   );
+
+
 /** clears the disjoint set (union find) structure \p djset */
 SCIP_EXPORT
 void SCIPdisjointsetClear(

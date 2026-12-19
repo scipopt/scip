@@ -2268,6 +2268,121 @@ TERMINATE:
    return SCIP_OKAY;
 }
 
+/** computes a right-hand side for xcoef * x + ycoef * y <= rhs that is implied by the dual solution of the current
+ *  probing LP, excluding the auxiliary row
+ *
+ *  For any multipliers y_r with the correct signs, (xcoef,ycoef) z = - sum_r y_r a_r z - rc z with
+ *  rc = -(xcoef,ycoef) - sum_r y_r a_r, so the row sides and the global bounds give a valid right-hand side.
+ *  Row duals with the wrong sign are set to zero. In exact arithmetic, this right-hand side is valid for any dual
+ *  values, so it does not depend on the optimality of the LP solution. It is computed without directed rounding.
+ */
+static
+SCIP_RETCODE getBilinearLPDualRhs(
+   SCIP*                 scip,               /**< SCIP data structure */
+   SCIP_ROW*             bilinrow,           /**< auxiliary row that is excluded */
+   SCIP_VAR*             x,                  /**< first variable */
+   SCIP_VAR*             y,                  /**< second variable */
+   SCIP_Real             xcoef,              /**< coefficient of x */
+   SCIP_Real             ycoef,              /**< coefficient of y */
+   SCIP_Real*            rhs                 /**< pointer to store the right-hand side (SCIPinfinity() if none) */
+   )
+{
+   SCIP_COL** cols;
+   SCIP_ROW** rows;
+   SCIP_Real* redcost;
+   SCIP_Real bound = 0.0;
+   int xlppos;
+   int ylppos;
+   int ncols;
+   int nrows;
+   int c;
+   int r;
+
+   SCIP_CALL( SCIPgetLPColsData(scip, &cols, &ncols) );
+   SCIP_CALL( SCIPgetLPRowsData(scip, &rows, &nrows) );
+   SCIP_CALL( SCIPallocClearBufferArray(scip, &redcost, ncols) );
+
+   *rhs = SCIPinfinity(scip);
+
+   assert(SCIPvarGetCol(x) != NULL);
+   xlppos = SCIPcolGetLPPos(SCIPvarGetCol(x));
+   assert(xlppos >= 0);
+   assert(xlppos < ncols);
+
+   assert(SCIPvarGetCol(y) != NULL);
+   ylppos = SCIPcolGetLPPos(SCIPvarGetCol(y));
+   assert(ylppos >= 0);
+   assert(ylppos < ncols);
+
+   redcost[xlppos] = -xcoef;
+   redcost[ylppos] = -ycoef;
+
+   /* bound <= sum_r y_r a_r z for every z that satisfies the rows */
+   for( r = 0; r < nrows; ++r )
+   {
+      SCIP_COL** rowcols;
+      SCIP_Real* rowvals;
+      SCIP_Real dual = SCIProwGetDualsol(rows[r]);
+      int i;
+
+      if( rows[r] == bilinrow || dual == 0.0 )
+         continue;
+
+      if( dual > 0.0 && !SCIPisInfinity(scip, -SCIProwGetLhs(rows[r])) )
+         bound += dual * (SCIProwGetLhs(rows[r]) - SCIProwGetConstant(rows[r]));
+      else if( dual < 0.0 && !SCIPisInfinity(scip, SCIProwGetRhs(rows[r])) )
+         bound += dual * (SCIProwGetRhs(rows[r]) - SCIProwGetConstant(rows[r]));
+      else
+         continue;
+
+      rowcols = SCIProwGetCols(rows[r]);
+      rowvals = SCIProwGetVals(rows[r]);
+      for( i = 0; i < SCIProwGetNNonz(rows[r]); ++i )
+      {
+         if( SCIPcolGetLPPos(rowcols[i]) < 0 )
+            goto TERMINATE;
+         redcost[SCIPcolGetLPPos(rowcols[i])] -= dual * rowvals[i];
+      }
+   }
+
+   /* bound <= rc z for every z within the global bounds
+    * this may result in no bound at all when z is unbounded in the direction given by the reduced cost
+    * if this reduced cost is within epsilon of zero, we treat it as zero in this case to still get a bound (and thus a row)
+    */
+   for( c = 0; c < ncols; ++c )
+   {
+      SCIP_VAR* var = SCIPcolGetVar(cols[c]);
+
+      if( redcost[c] > 0.0 )
+      {
+         if( SCIPisInfinity(scip, -SCIPvarGetLbGlobal(var)) )
+         {
+            if( SCIPisPositive(scip, redcost[c]) )
+               goto TERMINATE;
+         }
+         else
+            bound += redcost[c] * SCIPvarGetLbGlobal(var);
+      }
+      else if( redcost[c] < 0.0 )
+      {
+         if( SCIPisInfinity(scip, SCIPvarGetUbGlobal(var)) )
+         {
+            if( SCIPisNegative(scip, redcost[c]) )
+               goto TERMINATE;
+         }
+         else
+            bound += redcost[c] * SCIPvarGetUbGlobal(var);
+      }
+   }
+
+   *rhs = -bound;
+
+TERMINATE:
+   SCIPfreeBufferArray(scip, &redcost);
+
+   return SCIP_OKAY;
+}
+
 /** computes a valid inequality from the current LP relaxation for a bilinear term xy only involving x and y; the
  *  inequality is found by optimizing along the line connecting the points (xs,ys) and (xt,yt) over the currently given
  *  linear relaxation of the problem; this optimization problem is an LP
@@ -2292,6 +2407,10 @@ TERMINATE:
  *
  *  which is a valid inequality in the (x,y)-space; in order to avoid numerical difficulties when (xs,ys) is too close
  *  to (xt,yt), we scale constraint (1) by max{1,|xt-xs|,|yt-ys|} beforehand
+ *
+ *  The last equality relies on complementary slackness and holds for an exact optimal primal-dual pair only. Since the
+ *  LP is solved within tolerances, mu * b is also computed from the proved dual bound of the LP, and the weaker of both
+ *  right-hand sides is used.
  */
 static
 SCIP_RETCODE solveBilinearLP(
@@ -2374,7 +2493,7 @@ SCIP_RETCODE solveBilinearLP(
    SCIPdebugMsg(scip, "   solved probing LP -> lperror=%u lpstat=%d\n", lperror, SCIPgetLPSolstat(scip));
 
    /* collect dual and primal solution entries */
-   if( !lperror  && SCIPgetLPSolstat(scip) == SCIP_LPSOLSTAT_OPTIMAL )
+   if( !lperror && SCIPgetLPSolstat(scip) == SCIP_LPSOLSTAT_OPTIMAL && !SCIPisFeasZero(scip, SCIProwGetDualsol(row)) )
    {
       SCIP_Real xval = SCIPvarGetLPSol(x);
       SCIP_Real yval = SCIPvarGetLPSol(y);
@@ -2387,30 +2506,49 @@ SCIP_RETCODE solveBilinearLP(
       *ycoef = (mu * scale) / (yt - ys);
       *constant = (*xcoef) * xval + (*ycoef) * yval;
 
-      /* xcoef x <= -ycoef y + constant */
-      *ycoef = -(*ycoef);
-
-      /* inequality is only useful when both coefficients are different from zero; normalize inequality if possible */
+      /* inequality is only useful when both coefficients are different from zero */
       if( !SCIPisFeasZero(scip, *xcoef) && !SCIPisFeasZero(scip, *ycoef) )
       {
-         SCIP_Real val = REALABS(*xcoef);
-         int r;
+         SCIP_Real dualrhs;
 
-         *xcoef /= val;
-         *ycoef /= val;
-         *constant /= val;
+         /* the primal value equals mu * b only for an exact optimal primal-dual pair,
+          * so compute mu * b also from the dual bound of the LP and use the weaker constant
+          */
+         SCIP_CALL( getBilinearLPDualRhs(scip, row, x, y, *xcoef, *ycoef, &dualrhs) );
+         SCIPdebugMsg(scip, "rhs %g, update using LP dual bound %g (%+f%%)\n", *constant, dualrhs, 100.0*SCIPrelDiff(dualrhs, *constant));
+         *constant = MAX(*constant, dualrhs);
 
-         if( SCIPisZero(scip, *constant) )
-            *constant = 0.0;
-
-         if( nnonzduals != NULL )
+         if( !SCIPisInfinity(scip, *constant) )
          {
-            /* count the number of non-zero dual multipliers except for the added row */
-            for( r = 0; r < SCIPgetNLPRows(scip); ++r )
+            /* change to xcoef x <= -ycoef y + constant */
+            *ycoef = -(*ycoef);
+
+            /* normalize inequality if possible */
+            SCIP_Real val = REALABS(*xcoef);
+            int r;
+
+            *xcoef /= val;
+            *ycoef /= val;
+            *constant /= val;
+
+            if( SCIPisZero(scip, *constant) )
+               *constant = 0.0;
+
+            if( nnonzduals != NULL )
             {
-               if( SCIPgetLPRows(scip)[r] != row && !SCIPisFeasZero(scip, SCIProwGetDualsol(SCIPgetLPRows(scip)[r])) )
-                  ++(*nnonzduals);
+               /* count the number of non-zero dual multipliers except for the added row */
+               for( r = 0; r < SCIPgetNLPRows(scip); ++r )
+               {
+                  if( SCIPgetLPRows(scip)[r] != row && !SCIPisFeasZero(scip, SCIProwGetDualsol(SCIPgetLPRows(scip)[r])) )
+                     ++(*nnonzduals);
+               }
             }
+         }
+         else
+         {
+            *xcoef = SCIP_INVALID;
+            *ycoef = SCIP_INVALID;
+            *constant = SCIP_INVALID;
          }
       }
       else

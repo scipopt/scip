@@ -596,7 +596,7 @@ SCIP_RETCODE mergeProductExprlist(
             /* if both are signpower, then we have |base|^(expo1+expo2)
              * if expo1+expo2 is even, then we can change this to base^(expo1+expo2)
              */
-            if( EPSISINT(expo1+expo2, 0.0) && (int)(expo1+expo2)%2 == 0 ) /*lint !e835*/
+            if( fmod(expo1 + expo2, 2.0) == 0.0 )
             {
                SCIP_CALL( SCIPcreateExprPow(scip, &power, base1, expo1 + expo2, ownercreate, ownercreatedata) );
             }

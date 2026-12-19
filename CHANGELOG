@@ -21,6 +21,10 @@ Features
 - in opportunistic concurrent solving, new incumbents are shared immediately through a solution pool and tightened
   global variable bounds through a bound pool that is applied at every node, instead of only at the synchronization
   points
+- added new symmetry handling method folding for aggregating symmetric variables of convex problems
+
+### Presolve
+- tighten binary coefficient not divisible by gcd of other integral coefficients in linear constraint also when coefficient or side is fractional
 
 ### Benders Decomposition
 - the no-good and integer optimality cuts for Benders' decomposition are generated per subproblem. Previously, only a
@@ -47,6 +51,7 @@ Performance improvements
   the bounds of all variables; same deductions, less work per probing
 - the constraint matrix computed by several presolvers is now stored on the transformed problem and reused across
   presolvers, instead of being rebuilt from scratch by each presolver; it is rebuilt only when the model has changed
+- restrict probing to enforced and conflict constraints among marked constraints to avoid excessive propagation
 
 Interface changes
 -----------------
@@ -65,6 +70,7 @@ Interface changes
   use the public functions SCIPgetProbvarBinary() and SCIPgetProbvarsBinary()
 - changed the definition of SCIP_Longint and related defines from long long to int64_t
 - replaced use of unsigned long long by uint64_t
+- SCIPinProbing() can now also be called in SCIP_STAGE_TRANSFORMING
 
 ### New API functions
 
@@ -80,7 +86,7 @@ Interface changes
 - new methods to retrieve data from symmetry handlers and symmetry components: SCIPsymcompGetData(), SCIPsymcompGetHdlr(), SCIPsymcompGetName(), SCIPsymhdlrGetName(), SCIPsymhdlrGetData(), SCIPsymhdlrGetPriority(), SCIPsymhdlrGetPresolPriority(), SCIPsymhdlrGetDesc(), SCIPsymhdlrDoesPresolve(), SCIPsymhdlrGetSetupTime(), SCIPsymhdlrGetPresolTime(), SCIPsymhdlrGetNPresolCalls(), SCIPsymhdlrGetNFixedVars(), SCIPsymhdlrGetNAggrVars(), SCIPsymhdlrGetNChgVarTypes(), SCIPsymhdlrGetNChgBds(), SCIPsymhdlrGetNAddHoles(), SCIPsymhdlrGetNDelConss(), SCIPsymhdlrGetNAddConss(), SCIPsymhdlrGetNChgCoefs(), SCIPsymhdlrGetSepaPriority(), SCIPsymhdlrGetPropPriority(), SCIPsymhdlrGetNChgSides(), SCIPsymhdlrGetNPropCalls(), SCIPsymhdlrGetNRespropCalls(), SCIPsymhdlrGetNCutoffs(), SCIPsymhdlrGetNDomredsFound(), SCIPsymhdlrPropGetTimingmask(), SCIPsymhdlrPropGetPriority(), SCIPsymhdlrPropWasDelayed(), SCIPsymhdlrSepaGetPriority(), SCIPsymhdlrSepaWasLPDelayed(), SCIPsymhdlrGetNSepaCalls(), SCIPsymhdlrGetNCutsFound(), SCIPsymhdlrGetNCutsAdded(), SCIPsymhdlrGetSepaTime(), SCIPsymhdlrGetPropTime(), SCIPsymhdlrGetStrongBranchPropTime(), SCIPsymhdlrGetRespropTime(), SCIP_DECL_SORTPTRCOMP(SCIPsymhdlrCompTryadd), SCIP_DECL_SORTPTRCOMP(SCIPsymhdlrCompSepa), SCIP_DECL_SORTPTRCOMP(SCIPsymhdlrCompProp), SCIP_DECL_SORTPTRCOMP(SCIPsymhdlrCompPresol), SCIP_DECL_SORTPTRCOMP(SCIPsymhdlrCompName), SCIPgetSyminfo()), SCIPsyminfoGetPermstrans()
 - new methods SCIPbdchginfoGetInferSymcomp(), SCIPinferVarFixSym(), SCIPinferVarLbSym(), SCIPinferVarUbSym(), SCIPinferBinvarSym() to get and set inference information in conflict analysis that arise from symmetry handling
 - new methods SCIPprintSymhdlrStatistics(), SCIPcollectSymhdlrStatistics() to retrieve statistics of the different symmetyr handlers
-- new methods SCIPincludeSymhdlrLexOrbRed(), SCIPincludeSymhdlrRowCol(), SCIPincludeSymhdlrSST() to include SCIP's default symmetry handlers and SCIPincludeSymhdlrXyz() for the template symmetry handler
+- new methods SCIPincludeSymhdlrLexOrbRed(), SCIPincludeSymhdlrRowCol(), SCIPincludeSymhdlrSST(), SCIPincludeSymhdlrFolding() to include SCIP's default symmetry handlers and SCIPincludeSymhdlrXyz() for the template symmetry handler
 - new method SCIPcomputeOrbitsFilterSymNoComp() to compute orbits of a symmetry group when no component information is provided
 - new methods isProperPerm(), isPermKnown() to determine information about permutations
 - new methods SCIPsetIncludeSymhdlr(), SCIPsetSortSymhdlrs(), SCIPsetSortSymhdlrsProp(), SCIPsetSortSymhdlrsPresol(), SCIPsetSortSymhdlrsSepa(), SCIPsetSortSymhdlrsName(), SCIPsetFindSymhdlr() to sort symmetry handlers
@@ -96,6 +102,7 @@ Interface changes
 - added SCIPmatrixGetCached() to obtain the constraint matrix of the transformed problem, reusing a previously
   built matrix if the model has not changed since the last call
 - added SCIPmatrixInvalidate() to invalidate and free the cached constraint matrix of the transformed problem
+- new methods SCIPsetConsIsRelaxConvex() and SCIPconsIsRelaxConvex() to set and query the isrelaxconvex flag of a constraint, respectively
 
 ### New parameters
 
@@ -140,6 +147,7 @@ Interface changes
 - `heuristics/localsearch/onlybeforenode`: should run before presolving be skipped?
 - `heuristics/localsearch/onlywithoutsol`: should run with solution be skipped?
 - `estimation/checkpoint/depthlim`: depth below which checkpoint is updated
+- `symmetries/accuracy`: accuracy used to compare coefficients and bounds in symmetry detection
 - `symmetries/enabled`: whether symmetry handling in enabled
 - `symmetries/tryaddtiming`: whether symmetries are computed before or at the end of presolving
 - `symmetries/maxngenerators`: maximum number of generators of the symmetry group that is computed
@@ -287,6 +295,7 @@ Interface changes
 - enum SCIP_BOUNDCHGTYPE got extended by new type SCIP_BOUNDCHGTYPE_SYMINFER
 - exchanged definition of SYM_SPEC_BINARY and SYM_SPEC_INTEGER
 - removed SYM_TIMING_DURINGPRESOL and SYM_COMPUTETIMING_DURINGPRESOL, and replaced definition of SYM_TIMING_AFTERPRESOL
+- struct SCIP_CONS has an addition field isrelaxconvex to store whether the constraint is convex when variables are relaxed to be continuous
 
 Unit tests
 ----------
@@ -386,6 +395,11 @@ Build system
 
 - the same preprocessor macros as above are also set in the Makefile.
 
+Miscellaneous
+-------------
+
+- Very huge exponents (in absolute value) of power expressions are now explicitly rejected.
+
 @page RN10 Release notes for SCIP 10
 
 @section RN1020 SCIP 10.2.0
@@ -406,6 +420,7 @@ Interface changes
 -----------------
 
 ### New API functions
+- move SCIPdisjointsetCreate(), SCIPdisjointsetFree() to pub_misc.h to make them publicly available
 
 ### New parameters
 
@@ -448,6 +463,7 @@ Fixed bugs
   could be restricted to be on their bound even though this is disabled by default (constraints/nonlinear/checkvarlocks = t)
 - fixed that with constraints/nonlinear/checkvarlocks = b bound disjunction constraints were created also when it was possible
   to just change the variable type
+- for the domain propagation of nonlinear constraints, relax also fixed variables slightly with the default constraints/nonlinear/varboundrelax=r
 - ranged row propagation no longer creates artificial constraints from unchecked linear constraints, in particular
   from artificial constraints themselves, which could cascade into many redundant constraints causing memory exhaustion
 - reset coefficient state after setting objective offset in LP reader
@@ -461,16 +477,54 @@ Fixed bugs
 - consider all binary objective variables in the pseudoobj propagator to avoid invalid conflicts
 - set variable status in SCIPvarColumn(), SCIPvarColumnExact(), SCIPvarMultiaggregate(), SCIPvarMultiaggregateExact(), and node status in treeCreateProbingNode() after data allocation succeeds to enable freeing after data allocation fails
 - keep best passed solution in trysol heuristic also for maximization
+- set subscip-depth for subscip of repair heuristic
 - check bound array memory reallocations in conflictClearResolution()
 - fixed that the dynamic lookahead in branch_relpscost did not reset the dual gain sample count and mean at the start of
   each branching call
 - fixed that SCIPeventqueueAdd() recorded a variable's event queue position before appending the event, which left a
   stale position if the append failed
+- do not print certificate lines for aggregation rows that become redundant in SCIPaggrRowSumRows()
+- ExactSCIP: remove dual proof constraints from the certificate hashmap whenever they are deleted from the conflict store to avoid SCIP_KEYALREADYEXISTING errors
+- mark LP primal and dual feasible when ignoring instability if LP interface reports optimality
+- use SCIPintervalNegateReal() in safe cut generation to prevent the compiler from folding coef * (-bound) into -(coef * bound) and thereby producing invalid cuts
+- maintain cutoff bound when objective offset or scale changes especially to keep objective parallel constraints enforced
+- fixed wrong way of determining if flower inequality separation is called for the first time at current node.
+- fixed implicit deactivation of flower inequality separation upon freeTranform().
+- cut off node bounded by solution of aborted pricing before branching by applying bounding after storing it
+- continue only focus node interrupted before being solved while applying cut off to last node directly
+- constraint handler for Benders' cuts uses current node number instead of current node since the former may be reused.
+- fixed double-allocation of debug solution data upon SCIPcopy and added assertions to debug.c to make scanbuild happy.
+- handle constraint dependencies during IIS generation by postponing deletion of required constraints to ensure final irreducibility
+- correct equality logic in lpExactFlushChgCols() and lpExactFlushChgRows() to properly flush exact LP changes
+- unset solved status in SCIPlpExactLink() to maintain consistent exact LP state
+- reject floating-point solution in exactsol constraint check also without improving buffered solution
+- reset reparation result in exactsol constraint check to continue exact reparation after infeasible result
+- visualize lower bound also for root restoration in initSolve() and for node cutoff in SCIPnodeCutoff(), SCIPnodepqBound(), and SCIPnodeFocus()
+- fixed that variables that appear in only one constraint in a product with negative coefficient were possibly wrongly restricted to bounds
+- slightly relax some intermediate intervals during propagation of nonlinear constraints when this helps to avoid a cutoff
+- fixed monotonicity for log, entropy, and power expressions when the argument domain contains singularities
+- fixed that API function SCIPgetNPartialSols() was not visible (or exported) in shared libraries
+- fixed that coefficient of product expression was forgotten when writing into nl file
+- fixed that domain errors of entropy(x) where not correctly taken into account when simplifying and computing initial linear relaxation
+- fixed that expressions may have wrongly been considered to have already been visited by an expr iterator or been evaluated at the current point
+  after a reset of SCIP statistics (very rare or artificial cases)
+- fixed wrong linear estimators for convex expressions when the reference point where to linearize is slightly outside bounds in a nonconvex region
+- fixed wrong simplification of concatenated power expressions with negative odd integer exponents
+- fixed forward and backward domain propagation for some quotients
+- relax right-hand-side of bivariate linear inequalities derived by OBBT for bilinear terms using bound from dual solution of the OBBT LP
+- fixed reference point for overestimator of logarithm in an integer variable with value smaller 1.0
+- fixes issues when calling SCIPisStopped() at very early or late stages; in a future version, it may become disallowed to call SCIPisStopped() in stages before TRANSFORMED or after SOLVED
 
 Examples and applications
 -------------------------
 
 - in application Coloring initialize coloring in heur_init to avoid non-deterministic behavior
+
+Miscellaneous
+-------------
+
+- the default CLOCKTYPE for test runs (make test) is now 2 (wall-clock time) if THREADS > 1
+- switched from deprecated XPRS_SCALING to XPRS_SCALINGMETHOD in Xpress interface when Xpress >= 48
 
 @section RN1010 SCIP 10.1.0
 ***************************
