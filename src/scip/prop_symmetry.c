@@ -7484,7 +7484,8 @@ SCIP_RETCODE tryGenerateInvolutions(
    /* update permstrans if it exists */
    if ( propdata->permstrans != NULL )
    {
-      for (i = 0; i < permlen; ++i)
+      /* permstrans is only defined for original variables, not the negated ones needed for reflection symmetries */
+      for (i = 0; i < propdata->npermvars; ++i)
       {
          if ( newsize > propdata->nmaxperms )
          {
