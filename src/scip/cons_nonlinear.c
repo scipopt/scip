@@ -367,6 +367,13 @@ typedef struct
    SCIP_Real             weighted;           /**< weighted sum of other scores, see scoreBranchingCandidates() */
 } BRANCHCAND;
 
+/** pairs of expression used in symmetry detection callback */
+typedef struct ExprPair
+{
+   SCIP_EXPR*            first;              /**< first expression */
+   SCIP_EXPR*            second;             /**< second expression */
+} EXPRPAIR;
+
 /*
  * Local methods
  */
@@ -9954,7 +9961,6 @@ SCIP_RETCODE tryAddGadgetBilinearProductSignedPerm(
    SCIP_VAR***           consvars,           /**< pointer to allocated array to store temporary variables */
    SCIP_Real**           consvals,           /**< pointer to allocated arrat to store temporary values */
    int*                  maxnconsvars,       /**< pointer to maximum number consvars/consvals can hold */
-   SCIP_HASHSET*         handledexprs,       /**< hashset to store handled expressions */
    SCIP_Bool*            success             /**< pointer to store whether gadget could be added successfully */
    )
 {
@@ -9984,7 +9990,6 @@ SCIP_RETCODE tryAddGadgetBilinearProductSignedPerm(
    assert(consvals != NULL);
    assert(maxnconsvars != NULL);
    assert(*maxnconsvars > 0);
-   assert(handledexprs != NULL);
    assert(success != NULL);
 
    *success = FALSE;
@@ -10032,10 +10037,6 @@ SCIP_RETCODE tryAddGadgetBilinearProductSignedPerm(
    }
    assert(var1 != NULL);
    assert(var2 != NULL);
-
-   /* store the we handle the children */
-   SCIP_CALL( SCIPhashsetInsert(handledexprs, SCIPblkmem(scip), (void*) children[0]) );
-   SCIP_CALL( SCIPhashsetInsert(handledexprs, SCIPblkmem(scip), (void*) children[1]) );
 
    SCIP_CALL( SCIPgetSymDataExpr(scip, expr, &symdata) );
    assert(symdata != NULL);
@@ -10280,7 +10281,6 @@ SCIP_RETCODE tryAddGadgetEvenOperatorSum(
    SCIP_VAR***           consvars,           /**< pointer to allocated array to store temporary variables */
    SCIP_Real**           consvals,           /**< pointer to allocated arrat to store temporary values */
    int*                  maxnconsvars,       /**< pointer to maximum number consvars/consvals can hold */
-   SCIP_HASHSET*         handledexprs,       /**< hashset to store handled expressions */
    SCIP_Bool*            success             /**< pointer to store whether gadget could be added successfully */
    )
 {
@@ -10303,7 +10303,6 @@ SCIP_RETCODE tryAddGadgetEvenOperatorSum(
    assert(consvars != NULL);
    assert(consvals != NULL);
    assert(maxnconsvars != NULL);
-   assert(handledexprs != NULL);
    assert(success != NULL);
 
    *success = FALSE;
@@ -10346,10 +10345,6 @@ SCIP_RETCODE tryAddGadgetEvenOperatorSum(
 
    /* add gadget to graph for even univariate expression that have a sum of at most two variables as child */
    *success = TRUE;
-   for( i = 0; i < SCIPexprGetNChildren(child); ++i )
-   {
-      SCIP_CALL( SCIPhashsetInsert(handledexprs, SCIPblkmem(scip), (void*) SCIPexprGetChildren(child)[i]) );
-   }
 
    SCIP_CALL( SCIPgetSymOpNodeType(scip, SCIPexprhdlrGetName(SCIPexprGetHdlr(evenopexpr)), &optype) );
 
@@ -10419,7 +10414,6 @@ SCIP_RETCODE tryAddGadgetEvenOperator(
    SCIP_VAR***           consvars,           /**< pointer to allocated array to store temporary variables */
    SCIP_Real**           consvals,           /**< pointer to allocated arrat to store temporary values */
    int*                  maxnconsvars,       /**< pointer to maximum number consvars/consvals can hold */
-   SCIP_HASHSET*         handledexprs,       /**< hashset to store handled expressions */
    SCIP_Bool*            success             /**< pointer to store whether gadget could be added successfully */
    )
 {
@@ -10435,7 +10429,6 @@ SCIP_RETCODE tryAddGadgetEvenOperator(
    assert(consvals != NULL);
    assert(maxnconsvars != NULL);
    assert(*maxnconsvars > 0);
-   assert(handledexprs != NULL);
    assert(success != NULL);
 
    *success = FALSE;
@@ -10463,12 +10456,7 @@ SCIP_RETCODE tryAddGadgetEvenOperator(
    else if( SCIPisExprSum(scip, child) )
    {
       SCIP_CALL( tryAddGadgetEvenOperatorSum(scip, expr, child, cons, graph, parentidx, hasparentcoef, parentcoef,
-            hasval, val, consvars, consvals, maxnconsvars, handledexprs, success) );
-   }
-
-   if( *success )
-   {
-      SCIP_CALL( SCIPhashsetInsert(handledexprs, SCIPblkmem(scip), (void*) child) );
+            hasval, val, consvars, consvals, maxnconsvars, success) );
    }
 
    return SCIP_OKAY;
@@ -10519,6 +10507,51 @@ SCIP_Real getDomainCenter(
    return (ub + lb) / 2;
 }
 
+/** folds SCIP_EXPR* to 32 bits */
+static
+uint32_t exprPointerHash(
+   const SCIP_EXPR*      expr                /**< expression */
+   )
+{
+   uintptr_t x = (uintptr_t)expr;
+
+#if UINTPTR_MAX > UINT32_MAX /*lint !e30*/
+   x ^= x >> 32;
+#endif
+
+   return (uint32_t)x;
+}
+
+/** hash key retrieval function for pairs of expressions */
+static
+SCIP_DECL_HASHGETKEY(exprPairGetHashkey)
+{  /*lint --e{715}*/
+
+   /* The stored element is already the key. */
+   return elem;
+}
+
+/** returns TRUE iff the entries of an expression pair are equal */
+static
+SCIP_DECL_HASHKEYEQ(exprPairIsHashkeyEq)
+{  /*lint --e{715}*/
+   EXPRPAIR* pair1 = (EXPRPAIR*)key1;
+   EXPRPAIR* pair2 = (EXPRPAIR*)key2;
+
+   return pair1->first == pair2->first && pair1->second == pair2->second;
+}
+
+/** returns the hash value of the key */
+static
+SCIP_DECL_HASHKEYVAL(exprPairGetHashkeyVal)
+{  /*lint --e{715}*/
+   EXPRPAIR* entry;
+
+   entry = (EXPRPAIR*)key;
+
+   return SCIPhashTwo(exprPointerHash(entry->first), exprPointerHash(entry->second));
+}
+
 /** tries to add gadget for finding signed permutations for squared differences in a sum expression */
 static
 SCIP_RETCODE tryAddGadgetSquaredDifference(
@@ -10530,7 +10563,7 @@ SCIP_RETCODE tryAddGadgetSquaredDifference(
    SCIP_VAR***           consvars,           /**< pointer to allocated array to store temporary variables */
    SCIP_Real**           consvals,           /**< pointer to allocated arrat to store temporary values */
    int*                  maxnconsvars,       /**< pointer to maximum number consvars/consvals can hold */
-   SCIP_HASHSET*         handledexprs        /**< hashset to store handled expressions */
+   SCIP_HASHTABLE*       handledexprs        /**< hashtable to store handled expressions */
    )
 {
    SYM_EXPRDATA* symdata;
@@ -10684,6 +10717,7 @@ SCIP_RETCODE tryAddGadgetSquaredDifference(
    cnt = 0;
    for( i = 0; i < nterms; ++i )
    {
+      EXPRPAIR* exprpair;
       SCIP_Bool var1found = FALSE;
       SCIP_Bool var2found = FALSE;
 
@@ -10744,24 +10778,37 @@ SCIP_RETCODE tryAddGadgetSquaredDifference(
             SCIPgetSymgraphNegatedVarnodeidx(scip, graph, actvar2), FALSE, 0.0) );
 
       /* mark product expression as handled */
-      SCIP_CALL( SCIPhashsetInsert(handledexprs, SCIPblkmem(scip), (void*) prodexprs[2*i]) );
+      SCIP_CALL( SCIPallocBlockMemory(scip, &exprpair) );
+      exprpair->first = prodexprs[2*i];
+      exprpair->second = sumexpr;
+      SCIP_CALL( SCIPhashtableInsert(handledexprs, (void*)exprpair) );
 
       /* find corresponding unused power expressions and mark them as handled */
       for( j = 0; j < npowexprs && !(var1found && var2found); ++j )
       {
+         EXPRPAIR* exprpair2;
+
          if( powexprused[j] )
             continue;
          assert(cnt >= 2);
 
          if( !var1found && powvars[j] == prodvars[cnt - 2] )
          {
-            SCIP_CALL( SCIPhashsetInsert(handledexprs, SCIPblkmem(scip), (void*) powexprs[j]) );
+            SCIP_CALL( SCIPallocBlockMemory(scip, &exprpair2) );
+            exprpair2->first = powexprs[j];
+            exprpair2->second = sumexpr;
+
+            SCIP_CALL( SCIPhashtableInsert(handledexprs, (void*)exprpair2) );
             powexprused[j] = TRUE;
             var1found = TRUE;
          }
          else if( !var2found && powvars[j] == prodvars[cnt - 1] )
          {
-            SCIP_CALL( SCIPhashsetInsert(handledexprs, SCIPblkmem(scip), (void*) powexprs[j]) );
+            SCIP_CALL( SCIPallocBlockMemory(scip, &exprpair2) );
+            exprpair2->first = powexprs[j];
+            exprpair2->second = sumexpr;
+
+            SCIP_CALL( SCIPhashtableInsert(handledexprs, (void*)exprpair2) );
             powexprused[j] = TRUE;
             var2found = TRUE;
          }
@@ -10791,7 +10838,7 @@ SCIP_RETCODE addSymmetryInformation(
    )
 { /*lint --e{850}*/
    SCIP_EXPRITER* it;
-   SCIP_HASHSET* handledexprs;
+   SCIP_HASHTABLE* handledexprs;
    SCIP_EXPR* rootexpr;
    SCIP_EXPR* expr;
    SCIP_VAR** consvars;
@@ -10847,8 +10894,9 @@ SCIP_RETCODE addSymmetryInformation(
    SCIP_CALL( SCIPallocBufferArray(scip, &consvars, maxnconsvars) );
    SCIP_CALL( SCIPallocBufferArray(scip, &consvals, maxnconsvars) );
 
-   /* for finding special subexpressions, use hashset to store which expressions have been handled completely */
-   SCIP_CALL( SCIPhashsetCreate(&handledexprs, SCIPblkmem(scip), maxnopenidx) );
+   /* for finding special subexpressions, use hashtable to store which expressions have been handled completely */
+   SCIP_CALL( SCIPhashtableCreate(&handledexprs, SCIPblkmem(scip), maxnopenidx, exprPairGetHashkey,
+         exprPairIsHashkeyEq, exprPairGetHashkeyVal, NULL) );
 
    /* iterate over expression tree and store nodes/edges */
    expr = SCIPgetExprNonlinear(cons); /*lint !e838*/
@@ -10857,21 +10905,6 @@ SCIP_RETCODE addSymmetryInformation(
 
    for( expr = SCIPexpriterGetCurrent(it); !SCIPexpriterIsEnd(it); expr = SCIPexpriterGetNext(it) )
    {
-      /* if an expression has already been handled by an ancestor, increase iterator until we leave it */
-      if( !SCIPhashsetIsEmpty(handledexprs) && SCIPhashsetExists(handledexprs, expr) )
-      {
-         SCIP_EXPR* baseexpr;
-
-         baseexpr = expr;
-         while( SCIPexpriterGetStageDFS(it) != SCIP_EXPRITER_LEAVEEXPR || expr != baseexpr )
-            expr = SCIPexpriterGetNext(it);
-
-         SCIP_CALL( SCIPhashsetRemove(handledexprs, (void*) expr) );
-
-         /* leave the expression */
-         continue;
-      }
-
       /* due to DFS and expression has not been handled by ancestor, remove expression from list of open expressions */
       if( SCIPexpriterGetStageDFS(it) == SCIP_EXPRITER_LEAVEEXPR )
       {
@@ -10879,6 +10912,38 @@ SCIP_RETCODE addSymmetryInformation(
          continue;
       }
       assert(SCIPexpriterGetStageDFS(it) == SCIP_EXPRITER_ENTEREXPR);
+
+      /* skip children of sums that have been handled by the sum: all variable children are part of the linear part
+       * of the sum, and further children may have been handled by a gadget of the sum; skipping moves the iterator
+       * to the LEAVEEXPR stage of the child, which is then passed over without changing the open expressions
+       */
+      if( expr != rootexpr && SCIPisExprSum(scip, SCIPexpriterGetParentDFS(it)) )
+      {
+         if( SCIPisExprVar(scip, expr) )
+         {
+            (void) SCIPexpriterSkipDFS(it);
+            continue;
+         }
+         else if( SCIPhashtableGetNElements(handledexprs) > 0 )
+         {
+            EXPRPAIR lookup;
+            EXPRPAIR* stored;
+
+            lookup.first = expr;
+            lookup.second = SCIPexpriterGetParentDFS(it);
+            stored = (EXPRPAIR*)SCIPhashtableRetrieve(handledexprs, &lookup);
+
+            if( stored != NULL )
+            {
+               SCIP_CALL( SCIPhashtableRemove(handledexprs, (void*)&lookup) );
+               SCIPfreeBlockMemory(scip, &stored);
+
+               (void) SCIPexpriterSkipDFS(it);
+               continue;
+            }
+         }
+      }
+
 
       /* find parentidx */
       if( expr == rootexpr )
@@ -10956,7 +11021,6 @@ SCIP_RETCODE addSymmetryInformation(
          SCIP_Bool usedefaultgadget = TRUE;
 
          assert(expr == rootexpr || parentidx > 0);
-         assert(SCIPhashsetIsEmpty(handledexprs) || !SCIPhashsetExists(handledexprs, expr));
 
          if( SCIPisExprSum(scip, expr) )
          {
@@ -10982,9 +11046,6 @@ SCIP_RETCODE addSymmetryInformation(
 
                consvars[nlocvars] = SCIPgetVarExprVar(children[childidx]);
                consvals[nlocvars++] = SCIPgetCoefsExprSum(expr)[childidx];
-
-               /* store that we have already handled this expression */
-               SCIP_CALL( SCIPhashsetInsert(handledexprs, SCIPblkmem(scip), (void*) children[childidx]) );
             }
 
             constant = SCIPgetConstantExprSum(expr);
@@ -11017,12 +11078,13 @@ SCIP_RETCODE addSymmetryInformation(
             SCIP_Bool succ;
 
             SCIP_CALL( tryAddGadgetBilinearProductSignedPerm(scip, expr, cons, graph, parentidx, hasparentcoef,
-                  parentcoef, &consvars, &consvals, &maxnconsvars, handledexprs, &succ) );
+                  parentcoef, &consvars, &consvals, &maxnconsvars, &succ) );
 
+            /* the gadget handles the whole subtree: its children can be skipped */
             if( succ )
             {
                usedefaultgadget = FALSE;
-               SCIP_CALL( SCIPhashsetInsert(handledexprs, SCIPblkmem(scip), (void*) expr) );
+               (void) SCIPexpriterSkipDFS(it);
             }
          }
          else if( symtype == SYM_SYMTYPE_SIGNPERM )
@@ -11031,12 +11093,13 @@ SCIP_RETCODE addSymmetryInformation(
 
             /* we can find more signed permutations for even univariate operators */
             SCIP_CALL( tryAddGadgetEvenOperator(scip, expr, cons, graph, parentidx, hasparentcoef, parentcoef,
-                  &consvars, &consvals, &maxnconsvars, handledexprs, &succ) );
+                  &consvars, &consvals, &maxnconsvars, &succ) );
 
+            /* the gadget handles the whole subtree: its children can be skipped*/
             if( succ )
             {
                usedefaultgadget = FALSE;
-               SCIP_CALL( SCIPhashsetInsert(handledexprs, SCIPblkmem(scip), (void*) expr) );
+               (void) SCIPexpriterSkipDFS(it);
             }
          }
 
@@ -11075,7 +11138,8 @@ SCIP_RETCODE addSymmetryInformation(
       }
    }
 
-   SCIPhashsetFree(&handledexprs, SCIPblkmem(scip));
+   assert(SCIPhashtableGetNElements(handledexprs) == 0);
+   SCIPhashtableFree(&handledexprs);
    SCIPfreeBufferArray(scip, &consvals);
    SCIPfreeBufferArray(scip, &consvars);
    SCIPfreeBufferArray(scip, &openidx);
