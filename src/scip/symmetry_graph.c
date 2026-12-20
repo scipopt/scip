@@ -1320,6 +1320,123 @@ SCIP_DECL_SORTINDCOMP(SYMsortEdges)
    return 0;
 }
 
+/** sorts edges by their end nodes
+ *
+ *  Edges are sorted by their smaller end node, then by their larger end node, and then by their weights.
+ *
+ *  result:
+ *    < 0: ind1 comes before (is better than) ind2
+ *    = 0: both indices have the same value
+ *    > 0: ind2 comes after (is worse than) ind2
+ */
+static
+SCIP_DECL_SORTINDCOMP(SYMsortEdgesByEndnodes)
+{
+   SYM_GRAPH* G;
+   int min1;
+   int min2;
+   int max1;
+   int max2;
+
+   G = (SYM_GRAPH*) dataptr;
+
+   min1 = MIN(G->edgefirst[ind1], G->edgesecond[ind1]);
+   min2 = MIN(G->edgefirst[ind2], G->edgesecond[ind2]);
+   if( min1 != min2 )
+      return min1 < min2 ? -1 : 1;
+
+   max1 = MAX(G->edgefirst[ind1], G->edgesecond[ind1]);
+   max2 = MAX(G->edgefirst[ind2], G->edgesecond[ind2]);
+   if( max1 != max2 )
+      return max1 < max2 ? -1 : 1;
+
+   return SYMsortEdges(dataptr, ind1, ind2);
+}
+
+/** subdivides parallel edges in a symmetry detection graph */
+static
+SCIP_RETCODE subdivideParallelEdges(
+   SCIP*                 scip,               /**< SCIP data structure */
+   SYM_GRAPH*            graph               /**< symmetry detection graph */
+   )
+{
+  int* perm;
+  int nedges;
+  int prevmin;
+  int prevmax;
+  int i;
+
+  assert(scip != NULL);
+  assert(graph != NULL);
+
+  assert(scip != NULL);
+  assert(graph != NULL);
+  assert(!graph->islocked);
+
+  nedges = graph->nedges;
+  if( nedges < 2 )
+     return SCIP_OKAY;
+
+  SCIP_CALL( SCIPallocBufferArray(scip, &perm, nedges) );
+  SCIPsort(perm, SYMsortEdgesByEndnodes, (void*) graph, nedges);
+
+  prevmin = MIN(graph->edgefirst[perm[0]], graph->edgesecond[perm[0]]);
+  prevmax = MAX(graph->edgefirst[perm[0]], graph->edgesecond[perm[0]]);
+
+  for( i = 1; i < nedges; ++i )
+  {
+     int thismin;
+     int thismax;
+     int endnode;
+     int nodeidx;
+     int e;
+
+     e = perm[i];
+     thismin = MIN(graph->edgefirst[e], graph->edgesecond[e]);
+     thismax = MAX(graph->edgefirst[e], graph->edgesecond[e]);
+
+     /* the first edge between two nodes is kept */
+     if( thismin != prevmin || thismax != prevmax )
+     {
+        prevmin = thismin;
+        prevmax = thismax;
+        continue;
+     }
+
+     /* subdivide the edge
+      *
+      * Replace edge {u,v} by a star with node set {u,v,w,h} with hub h and outer nodes {u,v,w}.
+      * h is a new operator node and w a value node holding the value of edge {u,v}. If {u,v} has no
+      * value, then w is not created. This construction creates a minimum size gadget for encoding the
+      * value of an edge. Only defining a path u-w-v and assigning the value to one of its edges might
+      * not detect all symmetries, because in a symmetric graph with path u'-w'-v', we do not know
+      * if u corresponds to u' or v'.
+      */
+     endnode = graph->edgesecond[e];
+
+     /* introduce auxiliary node h and connect it with both u and v */
+     SCIP_CALL( SCIPaddSymgraphOpnode(scip, graph, (int) SYM_CONSOPTYPE_PARALLEL, &nodeidx) ); /*lint !e641*/
+     graph->edgesecond[e] = nodeidx;
+     SCIP_CALL( SCIPaddSymgraphEdge(scip, graph, nodeidx, endnode, FALSE, 0.0) );
+
+     /* introduce w in case the edge has a value */
+     if( !SCIPisInfinity(scip, graph->edgevals[e]) )
+     {
+        int auxidx;
+
+        SCIP_CALL( SCIPaddSymgraphValnode(scip, graph, graph->edgevals[e], &auxidx) );
+        SCIP_CALL( SCIPaddSymgraphEdge(scip, graph, nodeidx, auxidx, FALSE, 0.0) );
+
+        /* unassign the value from the edge connecting u and h */
+        graph->edgevals[e] = SCIPinfinity(scip);
+     }
+  }
+
+  SCIPfreeBufferArray(scip, &perm);
+
+  return SCIP_OKAY;
+}
+
 /** returns whether a node of the symmetry detection graph needs to be fixed */
 static
 SCIP_Bool isFixedVar(
@@ -1342,6 +1459,9 @@ SCIP_Bool isFixedVar(
  *
  * Colors are detected by sorting different types of nodes (variables, operators, values, and constraint) and edges.
  * If two consecutive nodes of the same type differ (e.g., different variable type), they are assigned a new color.
+ *
+ * Since graph automorphism tools cannot handle parallel edges in general, parallel edges are subdivided before
+ * computing colors.
  */
 SCIP_RETCODE SCIPcomputeSymgraphColors(
    SCIP*                 scip,               /**< SCIP data structure */
@@ -1367,6 +1487,9 @@ SCIP_RETCODE SCIPcomputeSymgraphColors(
    /* terminate early if colors have already been computed */
    if( graph->islocked )
       return SCIP_OKAY;
+
+   /* remove parallel edges, which cannot be handled by automorphism tools in general */
+   SCIP_CALL( subdivideParallelEdges(scip, graph) );
 
    /* lock graph to be extended */
    graph->islocked = TRUE;
