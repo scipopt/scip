@@ -116,6 +116,7 @@ Fixed bugs
 - fixed wrong bookkeeping of expressions that have already been handled for detecting symmetries in cons_nonlinear
 - corrected update of transposed permutation matrix in symmetry handling when new involutions are detected and reflection symmetries are handled
 - fixed that the clique heuristic added an invalid conflict when its sub-SCIP was not a valid copy or infeasible only because of the objective limit
+- fixed that info messages printed to a file (or only to the log file) were passed to the dialog message callback instead of the info message callback, which called a NULL function pointer if the handler had no dialog callback
 
 Examples and applications
 -------------------------
