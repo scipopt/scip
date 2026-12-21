@@ -147,7 +147,11 @@ SLURMACCOUNT    ?= default
 PYTHON          ?= none
 EMPHBENCHMARK   ?= true
 # CLOCKTYPE=1 (cpu) if THREADS <= 1, else 2 (wall)
-CLOCKTYPE       ?= $(intcmp $(THREADS),1,1,1,2)
+ifeq ($(THREADS),1)
+CLOCKTYPE       ?= 1
+else
+CLOCKTYPE	?= 2
+endif
 KEEPSOL         ?= true
 
 # third party testing parameters
