@@ -1229,7 +1229,7 @@ void infinityCountUpdate(
    }
 }
 
-#ifdef SCIP_DEBUG
+#ifdef SCIP_DISABLED_CODE
 /** use LP calculations for determining the best dual variable bounds from a specific row index */
 static
 SCIP_RETCODE determineBestBounds(
