@@ -665,6 +665,7 @@ Fixed bugs
 - choose incumbent solution as reference in varFixingsRins() and varFixingsDins() of ALNS heuristic to ensure integrality
 - consider variable type in selectInitialVariableRandomly() of GINS heuristic to count integral variables
 - correct fractionality sign when standardizing bounds in simplifyInequalities() of cons_linear.c
+- ignore lowerbound and stopearly pointers of pricers with result SCIP_DIDNOTRUN
 
 Build system
 ------------
