@@ -108,7 +108,7 @@ typedef enum Fixingdirection FIXINGDIRECTION;
 /*
  * Local methods
  */
-#ifdef SCIP_DEBUG
+#ifdef SCIP_DISABLED_CODE
 /** print a row from the constraint matrix */
 static
 void printRow(

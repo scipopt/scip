@@ -2767,8 +2767,6 @@ SCIP_RETCODE SCIPnlpiOracleEvalJacobian(
 
       SCIP_CALL( SCIPexprintGrad(scip, oracle->exprinterpreter, cons->expr, cons->exprintdata, (SCIP_Real*)x, isnewx, &nlval, grad) );
 
-      SCIPdebug( printf("g ="); for( l = oracle->jacoffsets[i]; l < oracle->jacoffsets[i+1]; ++l) printf(" %g", grad[oracle->jaccols[l]]); printf("\n"); )
-
       if( !SCIPisFinite(nlval) || SCIPisInfinity(scip, ABS(nlval)) )
       {
          SCIPdebugMessage("gradient evaluation yield invalid function value %g\n", nlval);

@@ -2874,7 +2874,7 @@ void netMatDecDataRemoveComponent(
    }
 }
 
-#ifdef SCIP_DEBUG
+#ifdef SCIP_DISABLED_CODE
 /** Converts the members type to an associated character */                                                                                                                        //Debugging functions to print the decomposition
 static
 char typeToChar(
