@@ -412,6 +412,7 @@ SCIP_RETCODE doPricing(
    SCIP*                 scip,               /**< SCIP data structure */
    SCIP_PRICER*          pricer,             /**< variable pricer structure */
    SCIP_Bool             isfarkas,           /**< whether we perform Farkas pricing */
+   SCIP_Bool*            stopearly,          /**< pointer to store whether to stop pricing (NULL for Farkas) */
    SCIP_RESULT*          result              /**< pointer to store the result */
    )
 {
@@ -434,9 +435,10 @@ SCIP_RETCODE doPricing(
 
    assert(scip != NULL);
    assert(pricer != NULL);
+   assert(isfarkas || stopearly != NULL);
    assert(result != NULL);
 
-   (*result) = SCIP_DIDNOTRUN;
+   (*result) = SCIP_SUCCESS;
 
    /* get the pricer data */
    pricerdata = SCIPpricerGetData(pricer);
@@ -588,8 +590,14 @@ SCIP_RETCODE doPricing(
    /* free pricer MIP */
    SCIPfreeBufferArray(scip, &vars);
 
-   if( addvar || SCIPgetStatus(subscip) == SCIP_STATUS_OPTIMAL )
-      (*result) = SCIP_SUCCESS;
+   /* search stopped early */
+   if( !addvar && SCIPgetStatus(subscip) != SCIP_STATUS_OPTIMAL )
+   {
+      if( isfarkas )
+         (*result) = SCIP_DIDNOTRUN;
+      else
+         (*stopearly) = TRUE;
+   }
 
    /* free sub SCIP */
    SCIP_CALL( SCIPfree(&subscip) );
@@ -689,7 +697,7 @@ SCIP_DECL_PRICEREXITSOL(pricerExitsolBinpacking)
 static
 SCIP_DECL_PRICERREDCOST(pricerRedcostBinpacking)
 {  /*lint --e{715}*/
-   SCIP_CALL( doPricing(scip, pricer, FALSE, result) );
+   SCIP_CALL( doPricing(scip, pricer, FALSE, stopearly, result) );
 
    return SCIP_OKAY;
 }
@@ -698,7 +706,7 @@ SCIP_DECL_PRICERREDCOST(pricerRedcostBinpacking)
 static
 SCIP_DECL_PRICERFARKAS(pricerFarkasBinpacking)
 {  /*lint --e{715}*/
-   SCIP_CALL( doPricing(scip, pricer, TRUE, result) );
+   SCIP_CALL( doPricing(scip, pricer, TRUE, NULL, result) );
 
    return SCIP_OKAY;
 }
