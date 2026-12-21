@@ -115,6 +115,7 @@ Fixed bugs
 - subdivide parallel edges of symmetry detection graphs, because they are not possibly correctly handled by graph automorphism tools
 - fixed wrong bookkeeping of expressions that have already been handled for detecting symmetries in cons_nonlinear
 - corrected update of transposed permutation matrix in symmetry handling when new involutions are detected and reflection symmetries are handled
+- fixed that the clique heuristic added an invalid conflict when its sub-SCIP was not a valid copy or infeasible only because of the objective limit
 
 Examples and applications
 -------------------------

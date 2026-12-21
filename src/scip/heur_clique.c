@@ -1003,8 +1003,11 @@ SCIP_DECL_HEUREXEC(heurExecClique)
             *result = SCIP_FOUNDSOL;
 
 #ifndef NOCONFLICT
-         /* if subscip was infeasible, add a conflict */
-         if( SCIPgetStatus(subscip) == SCIP_STATUS_INFEASIBLE )
+         /* if subscip was infeasible, a valid copy, an infeasibility not proven in presence of an objective
+          * cutoff beyond the primal bound, add a conflict
+          */
+         if( SCIPgetStatus(subscip) == SCIP_STATUS_INFEASIBLE && valid
+            && (SCIPgetNSols(scip) == 0 || heurdata->minimprove <= 0.0) )
          {
             /* create own conflict */
             (void) SCIPsnprintf(consname, SCIP_MAXSTRLEN, "conf%" SCIP_LONGINT_FORMAT "", SCIPgetNNodes(scip));
