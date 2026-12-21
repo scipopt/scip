@@ -267,6 +267,25 @@ SCIP_Bool unboundedAuxiliaryVariables(
       }
    }
 
+   /* the values of the unbounded LP solution are the LP point moved along the ray by a step that is capped by the
+    * variable bounds; with the master auxiliary variable in the ray, an auxiliary variable can stop short of infinity.
+    * The ray itself shows whether the auxiliary variables are unbounded.
+    */
+   if( !unbounded && sol == NULL && SCIPhasPrimalRay(scip) )
+   {
+      SCIP_VAR* masterauxvar;
+
+      masterauxvar = SCIPbenderGetMasterAuxiliaryVar(benders);
+      if( masterauxvar != NULL && !SCIPisZero(scip, SCIPgetPrimalRayVal(scip, masterauxvar)) )
+         unbounded = TRUE;
+
+      for( i = 0; i < nsubproblems && !unbounded; i++ )
+      {
+         if( !SCIPisZero(scip, SCIPgetPrimalRayVal(scip, SCIPbendersGetAuxiliaryVar(benders, i))) )
+            unbounded = TRUE;
+      }
+   }
+
    return unbounded;
 }
 
