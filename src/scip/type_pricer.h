@@ -114,26 +114,29 @@ typedef struct SCIP_PricerData SCIP_PRICERDATA;   /**< locally defined variable 
  *  methods of the constraint handlers to add the necessary variable entries to the constraints.
  *
  *  In the usual case that the pricer either adds a new variable or ensures that there are no further variables with
- *  negative dual feasibility, the result pointer should be set to SCIP_SUCCESS. Only if the pricer aborts pricing
- *  without creating a new variable, but there might exist additional variables with negative dual feasibility, the
- *  result pointer should be set to SCIP_DIDNOTRUN.  In this case, which sometimes is referred to as "early branching",
- *  the lp solution will not be used as a lower bound. The pricer can, however, store a valid lower bound in the
+ *  negative dual feasibility, the result pointer should be set to SCIP_SUCCESS. This also holds if the pricer stops its
+ *  search early, such that there might exist additional variables with negative dual feasibility. To stop pricing in
+ *  this case, the pricer should set the stopearly pointer to TRUE, and the LP solution will not be used as a lower
+ *  bound. If any pricer sets the stopearly pointer, pricing is stopped after the current pricing round, which sometimes
+ *  is referred to as "early branching". The pricer can, however, store a valid lower bound in the
  *  lowerbound pointer.  If you use your own branching rule (e.g., to branch on constraints), make sure that it is able
  *  to branch on pseudo solutions. Otherwise, SCIP will use its default branching rules (which all branch on
  *  variables). This could disturb the pricing problem or branching might not even be possible, e.g., if all yet created
  *  variables have already been fixed.
+ *  Only if the pricer did not run, the result pointer should be set to SCIP_DIDNOTRUN. In this case, the <code>lowerbound</code>
+ *  and the <code>stopearly</code> pointers of the pricer are ignored while the current LP value will not be used as a lower bound.
  *
  *  input:
  *  - scip            : SCIP main data structure
  *  - pricer          : the variable pricer itself
  *  - lowerbound      : pointer to store a lower bound found by the pricer
- *  - stopearly       : should pricing be stopped, although new variables were added? (doing early branching)
+ *  - stopearly       : pointer to store whether pricing should be stopped (attempting early branching)
  *  - result          : pointer to store the result of the pricer call
  *
  *  possible return values for *result:
- *  - SCIP_SUCCESS    : at least one improving variable was found, or it is ensured that no such variable exists
- *  - SCIP_DIDNOTRUN  : the pricing process was aborted by the pricer, there is no guarantee that the current LP solution is
- *                      optimal
+ *  - SCIP_SUCCESS    : at least one improving variable was found, it is ensured that no such variable exists, or the
+ *                      search stopped early
+ *  - SCIP_DIDNOTRUN  : the pricer did not run and its lower bound is ignored
  *
  */
 #define SCIP_DECL_PRICERREDCOST(x) SCIP_RETCODE x (SCIP* scip, SCIP_PRICER* pricer, SCIP_Real* lowerbound, SCIP_Bool* stopearly, SCIP_RESULT* result)

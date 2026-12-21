@@ -2238,10 +2238,14 @@
  * functions of the constraint handlers to add the necessary variable entries to the constraints, see pub_cons.h.
  *
  * In the usual case that the pricer either adds a new variable or ensures that there are no further variables with negative dual feasibility,
- * the result pointer should be set to SCIP_SUCCESS. Only if the pricer aborts pricing without creating a new variable, but
- * there might exist additional variables with negative dual feasibility, the result pointer should be set to SCIP_DIDNOTRUN.
- * In this case, which sometimes is referred to as "early branching", the LP solution will not be used as a lower bound.
+ * the result pointer should be set to SCIP_SUCCESS. This also holds if the pricer stops its search early, such that there
+ * might exist additional variables with negative dual feasibility. To stop pricing in this case, the pricer should set the
+ * <code>stopearly</code> pointer to TRUE, and the LP solution will not be used as a lower bound.
  * The pricer can, however, store a valid lower bound in the <code>lowerbound</code> pointer.
+ * If any pricer sets the <code>stopearly</code> pointer, pricing is stopped after the current pricing round, which
+ * sometimes is referred to as "early branching".
+ * Only if the pricer did not run, the result pointer should be set to SCIP_DIDNOTRUN. In this case, the <code>lowerbound</code>
+ * and the <code>stopearly</code> pointers of the pricer are ignored while the current LP value will not be used as a lower bound.
  *
  * Pricers usually need the dual LP solution as input for the pricing algorithm.
  * Since SCIP does not know the semantics of the individual constraints in the problem, the dual solution

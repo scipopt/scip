@@ -516,11 +516,13 @@ Fixed bugs
 - fixed that info messages printed to a file (or only to the log file) were passed to the dialog message callback instead of the info message callback, which called a NULL function pointer if the handler had no dialog callback
 - avoid endless presolving in cons_linear and presol_convertinttobin if aggregations are disabled or rejected
 - maintain constraints in cons_and, cons_logicor, cons_pseudoboolean, cons_setppc, cons_varbound, cons_xor, presol_boundshift, presol_redvub, and presol_milp if aggregations and multiaggregations are disabled or rejected
+- attempt early branching if any pricer sets stopearly and only declare abort in final pricing round
 
 Examples and applications
 -------------------------
 
 - in application Coloring initialize coloring in heur_init to avoid non-deterministic behavior
+- set stopearly with result SCIP_SUCCESS to indicate aborted pricing in example Binpacking and applications Coloring and Ringpacking
 
 Miscellaneous
 -------------
@@ -1246,6 +1248,7 @@ Fixed bugs
 - choose incumbent solution as reference in varFixingsRins() and varFixingsDins() of ALNS heuristic to ensure integrality
 - consider variable type in selectInitialVariableRandomly() of GINS heuristic to count integral variables
 - correct fractionality sign when standardizing bounds in simplifyInequalities() of cons_linear.c
+- ignore lowerbound and stopearly pointers of pricers with result SCIP_DIDNOTRUN
 
 Build system
 ------------
