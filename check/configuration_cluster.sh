@@ -106,7 +106,7 @@ then
     TARGETFREQ=1980945
     # exclude nodes with broken frequency scaling
     test "${EXCLUDENODES}" = "none" && EXCLUDENODES=""
-    EXCLUDENODES="htc-cmp[109-110],htc-cmp112,htc-cmp[125-128],htc-cmp[138-139]${EXCLUDENODES:+,${EXCLUDENODES}}"
+    EXCLUDENODES="htc-cmp126${EXCLUDENODES:+,${EXCLUDENODES}}"
 elif test "${CLUSTERQUEUE}" = "R650"
 then
     CONSTRAINT="Gold6342"
