@@ -2292,6 +2292,9 @@ SCIP_RETCODE SCIPpriceLoop(
       assert(lp->solved);
       assert(SCIPlpGetSolstat(lp) != SCIP_LPSOLSTAT_UNBOUNDEDRAY);
 
+      /* discard LP bound if final pricing round aborted */
+      *aborted = FALSE;
+
       /* check if pricing loop should be aborted */
       if( SCIPsolveIsStopped(set, stat, FALSE) )
       {
@@ -2338,23 +2341,20 @@ SCIP_RETCODE SCIPpriceLoop(
             }
             case SCIP_SUCCESS:
             {
-               /* pricer found new variables or proved that no variable with negative reduced cost exists */
+               /* pricer found new variables, proved that no improving variable exists, or stopped early */
                SCIPsetDebugMsg(set, "pricing: pricer %s succeeded, lowerbound = %f\n",
                   SCIPpricerGetName(set->pricers[p]), lb);
 
                enoughvars = SCIPpricestoreGetNVars(pricestore) > SCIPsetGetPriceMaxvars(set, pretendroot);
 
-               /* set stoppricing to TRUE, if the first pricer wants to stop pricing */
-               if( p == 0 && stopearly )
+               /* stop pricing if any pricer demands */
+               if( stopearly )
                   stoppricing = TRUE;
-
-               /* stoppricing only remains TRUE, if all other pricers want to stop pricing as well */
-               if( stoppricing && !stopearly )
-                  stoppricing = FALSE;
 
                /* update lower bound w.r.t. the lower bound given by the pricer */
                SCIP_CALL( SCIPnodeUpdateLowerbound(currentnode, stat, set, eventfilter, tree, transprob, origprob, lb, NULL) );
-               SCIPsetDebugMsg(set, " -> new lower bound given by pricer %s: %g", SCIPpricerGetName(set->pricers[p]), lb);
+               SCIPsetDebugMsg(set, " -> new lower bound given by pricer %s: %g\n",
+                  SCIPpricerGetName(set->pricers[p]), lb);
                break;
             }
             default:
@@ -2395,7 +2395,7 @@ SCIP_RETCODE SCIPpriceLoop(
       mustprice = mustprice || !lp->flushed || (transprob->ncolvars != *npricedcolvars);
       *mustsepa = *mustsepa || !lp->flushed;
 
-      /* if all pricers wanted to stop pricing, do not do another pricing round (LP value is no valid dual bound in this case) */
+      /* if any pricer wanted to stop pricing, do not do another pricing round (LP value is no valid dual bound) */
       if( stoppricing )
       {
          SCIPsetDebugMsg(set, "pricing: stop pricing and perform early branching\n");
