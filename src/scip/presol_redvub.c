@@ -253,7 +253,7 @@ SCIP_RETCODE detectDominatingVubs(
    SCIP_Bool*            isvartoagg,         /**< flags indicating if variable could be aggregated */
    SCIP_VAR**            aggvars,            /**< pointers to the variables by which the aggregation should be done */
    int*                  ndeletecons,        /**< number of deleteable constraints */
-   SCIP_Bool*            deletecons          /**< flags which constraints could be deleted */
+   int*                  deletecons          /**< column whose aggregation makes the constraint redundant, or -1 */
    )
 {
    int i;
@@ -314,7 +314,7 @@ SCIP_RETCODE detectDominatingVubs(
                aggvars[binidxs[j]] = SCIPmatrixGetVar(matrix, binidxs[i]);
                (*nvaragg)++;
 
-               deletecons[vubs[j]] = TRUE;
+               deletecons[vubs[j]] = binidxs[j];
                (*ndeletecons)++;
             }
             else
@@ -331,7 +331,7 @@ SCIP_RETCODE detectDominatingVubs(
                aggvars[binidxs[i]] = SCIPmatrixGetVar(matrix, binidxs[j]);
                (*nvaragg)++;
 
-               deletecons[vubs[i]] = TRUE;
+               deletecons[vubs[i]] = binidxs[i];
                (*ndeletecons)++;
             }
          }
@@ -359,7 +359,7 @@ SCIP_RETCODE detectDominatingVlbs(
    SCIP_Bool*            isvartoagg,         /**< flags indicating if variable could be aggregated */
    SCIP_VAR**            aggvars,            /**< pointers to the variables by which the aggregation should be done */
    int*                  ndeletecons,        /**< number of deleteable constraints */
-   SCIP_Bool*            deletecons          /**< flags which constraints could be deleted */
+   int*                  deletecons          /**< column whose aggregation makes the constraint redundant, or -1 */
 
    )
 {
@@ -421,7 +421,7 @@ SCIP_RETCODE detectDominatingVlbs(
                aggvars[binidxs[j]] = SCIPmatrixGetVar(matrix, binidxs[i]);
                (*nvaragg)++;
 
-               deletecons[vlbs[j]] = TRUE;
+               deletecons[vlbs[j]] = binidxs[j];
                (*ndeletecons)++;
             }
             else
@@ -438,7 +438,7 @@ SCIP_RETCODE detectDominatingVlbs(
                aggvars[binidxs[i]] = SCIPmatrixGetVar(matrix, binidxs[j]);
                (*nvaragg)++;
 
-               deletecons[vlbs[i]] = TRUE;
+               deletecons[vlbs[i]] = binidxs[i];
                (*ndeletecons)++;
             }
          }
@@ -460,7 +460,7 @@ SCIP_RETCODE findVarAggrRedVbcons(
    SCIP_Bool*            isvartoagg,         /**< flags indicating which variables could be substituted/aggregated */
    SCIP_VAR**            aggvars,            /**< pointers to the variables by which the aggregation should be done */
    int*                  ndeletecons,        /**< number of redundant constraints */
-   SCIP_Bool*            deletecons          /**< flags indicating which constraints could be deleted */
+   int*                  deletecons          /**< column whose aggregation makes the constraint redundant, or -1 */
    )
 {
    int c;
@@ -590,7 +590,8 @@ SCIP_DECL_PRESOLEXEC(presolExecRedvub)
    assert(result != NULL);
    *result = SCIP_DIDNOTRUN;
 
-   if( (SCIPgetStage(scip) != SCIP_STAGE_PRESOLVING) || SCIPinProbing(scip) || SCIPisNLPEnabled(scip) )
+   if( (SCIPgetStage(scip) != SCIP_STAGE_PRESOLVING) || SCIPinProbing(scip) || SCIPisNLPEnabled(scip)
+      || SCIPdoNotAggr(scip) )
       return SCIP_OKAY;
 
    if( SCIPgetNContVars(scip) == 0 || SCIPisStopped(scip) || SCIPgetNActivePricers(scip) > 0 )
@@ -617,10 +618,11 @@ SCIP_DECL_PRESOLEXEC(presolExecRedvub)
       int nvaragg;
       SCIP_Bool* isvartoagg;
       int ndeletecons;
-      SCIP_Bool* deletecons;
+      int* deletecons;
       SCIP_VAR** aggvars;
       int ncols;
       int nrows;
+      int r;
 
       ncols = SCIPmatrixGetNColumns(matrix);
       nrows = SCIPmatrixGetNRows(matrix);
@@ -632,7 +634,8 @@ SCIP_DECL_PRESOLEXEC(presolExecRedvub)
       BMSclearMemoryArray(isvartoagg, ncols);
 
       SCIP_CALL( SCIPallocBufferArray(scip, &deletecons, nrows) );
-      BMSclearMemoryArray(deletecons, nrows);
+      for( r = 0; r < nrows; ++r )
+         deletecons[r] = -1;
 
       SCIP_CALL( SCIPallocBufferArray(scip, &aggvars, ncols) );
       BMSclearMemoryArray(aggvars, ncols);
@@ -661,6 +664,8 @@ SCIP_DECL_PRESOLEXEC(presolExecRedvub)
                   return SCIP_OKAY;
                }
 
+               isvartoagg[v] = redundant;
+
                if( aggregated )
                {
                   (*naggrvars)++;
@@ -675,10 +680,9 @@ SCIP_DECL_PRESOLEXEC(presolExecRedvub)
 
       if( ndeletecons > 0 )
       {
-         int r;
          for( r = 0; r < nrows; r++ )
          {
-            if( deletecons[r] )
+            if( deletecons[r] >= 0 && isvartoagg[deletecons[r]] )
             {
                SCIP_CONS* cons;
 

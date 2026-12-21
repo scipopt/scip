@@ -1081,7 +1081,6 @@ SCIP_RETCODE applyFixings(
                if( aggregated )
                   ++(*naggrvars);
             }
-            assert(infeasible || redundant || SCIPdoNotAggr(scip));
          }
 
          if( infeasible )
@@ -3713,7 +3712,6 @@ SCIP_RETCODE cliquePresolve(
 
             SCIPdebugMsg(scip, "aggregate the integer variable <%s> to <%s>\n", SCIPvarGetName(consdata->intvar), SCIPvarGetName(vars[posnotinclq1]));
             SCIP_CALL( SCIPaggregateVars(scip, consdata->intvar, vars[posnotinclq1], 1.0, -1.0, 0.0, &infeasible, &redundant, &fixed) );
-            assert(infeasible || redundant);
 
             if( infeasible )
             {
@@ -3723,6 +3721,30 @@ SCIP_RETCODE cliquePresolve(
             }
             else if( fixed )
                ++(*naggrvars);
+
+            /* keep equality if the aggregation is rejected, since intvar may be used elsewhere */
+            if( replaced && !redundant )
+            {
+               SCIP_CONS* newcons;
+               char consname[SCIP_MAXSTRLEN];
+               SCIP_VAR* newvars[2];
+               SCIP_Real vals[2];
+
+               newvars[0] = consdata->intvar;
+               newvars[1] = vars[posnotinclq1];
+               vals[0] = 1.0;
+               vals[1] = -1.0;
+
+               (void) SCIPsnprintf(consname, SCIP_MAXSTRLEN, "agg_%s", SCIPconsGetName(cons));
+
+               SCIP_CALL( SCIPcreateConsLinear(scip, &newcons, consname, 2, newvars, vals, 0.0, 0.0,
+                     SCIPconsIsInitial(cons), SCIPconsIsSeparated(cons), TRUE, TRUE, TRUE,
+                     SCIPconsIsLocal(cons), SCIPconsIsModifiable(cons),
+                     SCIPconsIsDynamic(cons), SCIPconsIsRemovable(cons), SCIPconsIsStickingAtNode(cons)) );
+               SCIP_CALL( SCIPaddCons(scip, newcons) );
+               SCIP_CALL( SCIPreleaseCons(scip, &newcons) );
+               ++(*naddconss);
+            }
          }
       }
 
@@ -3896,6 +3918,10 @@ SCIP_RETCODE detectRedundantConstraints(
                   *cutoff = TRUE;
                   goto TERMINATE;
                }
+
+               /* keep cons0 if not redundant */
+               if( !redundant )
+                  continue;
             }
             /* the special case that only cons0 has a parity variable 'intvar' is treated by swapping cons0 and cons1 */
             else
@@ -4745,6 +4771,12 @@ SCIP_DECL_LINCONSUPGD(linconsUpgdXor)
                   SCIP_Bool aggregated;
                   int intrhshalfed;
 
+                  if( SCIPdoNotAggrVar(scip, parityvar) )
+                  {
+                     SCIPfreeBufferArray(scip, &xorvars);
+                     return SCIP_OKAY;
+                  }
+
                   intrhshalfed = intrhs / 2;
 
                   if( postwo )
@@ -4787,9 +4819,10 @@ SCIP_DECL_LINCONSUPGD(linconsUpgdXor)
                         (SCIP_Real) (postwo ? intrhshalfed : -intrhshalfed), &infeasible, &redundant, &aggregated) );
                   assert(!infeasible);
 
-                  /* maybe aggregation was forbidden, than we cannot upgrade this constraint */
+                  /* aggregation may still be rejected, e.g., if the constant is too large */
                   if( !aggregated )
                   {
+                     SCIP_CALL( SCIPreleaseVar(scip, &intvar) );
                      SCIPfreeBufferArray(scip, &xorvars);
                      return SCIP_OKAY;
                   }
@@ -5512,7 +5545,8 @@ SCIP_DECL_CONSPRESOL(consPresolXor)
       *result = SCIP_DIDNOTFIND;
 
    /* add extended formulation at the end of presolving if required */
-   if( conshdlrdata->addextendedform && *result == SCIP_DIDNOTFIND && SCIPisPresolveFinished(scip) )
+   if( conshdlrdata->addextendedform && *result == SCIP_DIDNOTFIND && SCIPisPresolveFinished(scip)
+      && !SCIPdoNotAggr(scip) )
    {
       for( c = 0; c < nconss && !SCIPisStopped(scip); ++c )
       {

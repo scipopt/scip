@@ -175,6 +175,9 @@ SCIP_DECL_PRESOLEXEC(presolExecBoundshift)
       if( !SCIPvarIsActive(var) )
          continue;
 
+      if( SCIPdoNotAggrVar(scip, var) )
+         continue;
+
       /* get current variable's bounds */
       lb = SCIPvarGetLbGlobal(var);
       ub = SCIPvarGetUbGlobal(var);

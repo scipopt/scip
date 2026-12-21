@@ -777,7 +777,7 @@ SCIP_RETCODE dualPresolving(
 
    /* In the special case of two variables, where one variable is independent and is minimized, we can aggregate variables:
     *  We have var1 + var2 >= 1 and var1 is independent with positive objective. Then var1 + var2 == 1 holds. */
-   if( nvars == 2 && indepidx >= 0 )
+   if( nvars == 2 && indepidx >= 0 && !SCIPdoNotAggr(scip) )
    {
       SCIP_Bool redundant;
       SCIP_Bool aggregated;
@@ -788,15 +788,18 @@ SCIP_RETCODE dualPresolving(
 
       SCIP_CALL( SCIPaggregateVars(scip, vars[indepidx], vars[idx2], 1.0, 1.0, 1.0, &infeasible, &redundant, &aggregated) );
       assert(!infeasible);
-      assert(redundant);
-      assert(aggregated);
-      ++(*naggrvars);
 
-      /* remove constraint since it is now redundant */
-      SCIP_CALL( SCIPdelCons(scip, cons) );
-      ++(*ndelconss);
+      if( aggregated )
+         ++(*naggrvars);
 
-      *result = SCIP_SUCCESS;
+      if( redundant )
+      {
+         /* remove constraint since it is now redundant */
+         SCIP_CALL( SCIPdelCons(scip, cons) );
+         ++(*ndelconss);
+
+         *result = SCIP_SUCCESS;
+      }
 
       return SCIP_OKAY;
    }

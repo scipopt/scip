@@ -9992,7 +9992,7 @@ SCIP_RETCODE convertLongEquality(
          }
          /* aggregate continuous variable to an implied integral one if the absolute coefficient is unequal to one */
          /* @todo check if the aggregation coefficient should be in some range(, which is not too big) */
-         else if( !SCIPdoNotAggr(scip) )
+         else if( !SCIPdoNotAggrVar(scip, var) )
          {
             SCIP_VAR* newvar;
             SCIP_Real absval;
@@ -10048,6 +10048,8 @@ SCIP_RETCODE convertLongEquality(
             else
                return SCIP_OKAY;
          }
+         else
+            return SCIP_OKAY;
 
          /* we do not have any event on vartype changes, so we need to manually force this constraint to be presolved
           * again
