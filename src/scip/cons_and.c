@@ -2601,7 +2601,7 @@ SCIP_RETCODE dualPresolve(
             ++(*ndelconss);
          }
          /* if only one operand is leftover, aggregate it to the resultant */
-         else if( consdata->nvars == 1 )
+         else if( consdata->nvars == 1 && !SCIPdoNotAggr(scip) )
          {
             SCIPdebugMsg(scip, "aggregating last operand <%s> to the resultant <%s> in constraint <%s>\n", SCIPvarGetName(consdata->vars[0]), SCIPvarGetName(resvar), SCIPconsGetName(cons));
 
@@ -2614,10 +2614,13 @@ SCIP_RETCODE dualPresolve(
 
             *cutoff = *cutoff || infeasible;
 
-            SCIPdebugMsg(scip, "deleting constraint <%s> because all variables are removed\n", SCIPconsGetName(cons));
+            if( redundant )
+            {
+               SCIPdebugMsg(scip, "deleting constraint <%s> because all variables are removed\n", SCIPconsGetName(cons));
 
-            SCIP_CALL( SCIPdelCons(scip, cons) );
-            ++(*ndelconss);
+               SCIP_CALL( SCIPdelCons(scip, cons) );
+               ++(*ndelconss);
+            }
          }
 
          /* if no operand is leftover delete the constraint */
@@ -2775,7 +2778,7 @@ SCIP_RETCODE cliquePresolve(
          return SCIP_OKAY;
       }
       /* if only one not fixed operand is left, we can aggregate it to the resultant */
-      else if( consdata->nvars == 1 )
+      else if( consdata->nvars == 1 && !SCIPdoNotAggr(scip) )
       {
          SCIP_Bool redundant;
          SCIP_Bool aggregated;
@@ -2787,8 +2790,11 @@ SCIP_RETCODE cliquePresolve(
          if( aggregated )
             ++(*naggrvars);
 
-         SCIP_CALL( SCIPdelCons(scip, cons) );
-         ++(*ndelconss);
+         if( redundant )
+         {
+            SCIP_CALL( SCIPdelCons(scip, cons) );
+            ++(*ndelconss);
+         }
 
          *cutoff = *cutoff || infeasible;
 

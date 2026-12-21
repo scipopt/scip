@@ -7187,7 +7187,7 @@ SCIP_RETCODE findAggregation(
          SCIPfreeBufferArray(scip, &consvars);
 
          /* if all and-constraints have exactly two variables */
-         if( nvars == 2 )
+         if( nvars == 2 && !SCIPdoNotAggr(scip) )
          {
             SCIP_VAR* var;
             SCIP_Bool breaked;
@@ -7233,9 +7233,12 @@ SCIP_RETCODE findAggregation(
                   ++(*naggrvars);
 
                /* delete old constraints */
-               SCIP_CALL( SCIPdelCons(scip, consdata->lincons) );
-               SCIP_CALL( SCIPdelCons(scip, cons) );
-               (*ndelconss) += 2;
+               if( redundant )
+               {
+                  SCIP_CALL( SCIPdelCons(scip, consdata->lincons) );
+                  SCIP_CALL( SCIPdelCons(scip, cons) );
+                  (*ndelconss) += 2;
+               }
             }
          }
          /* @todo: otherwise delete in this constraint allvars[samepos] from all terms and delete all but one of them

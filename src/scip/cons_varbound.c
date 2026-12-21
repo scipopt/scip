@@ -4560,16 +4560,24 @@ SCIP_RETCODE upgradeConss(
                   SCIP_Bool redundant;
                   SCIP_Bool aggregated;
 
+                  if( SCIPdoNotAggr(scip) )
+                     continue;
+
                   SCIPdebugMsg(scip, "varbound constraint <%s>: aggregate <%s> + <%s> == 1\n",
                      SCIPconsGetName(cons), SCIPvarGetName(consdata->var), SCIPvarGetName(consdata->vbdvar));
 
                   /* aggregate both variables */
                   SCIP_CALL( SCIPaggregateVars(scip, consdata->var, consdata->vbdvar, 1.0, 1.0, 1.0, &infeasible, &redundant, &aggregated) );
                   assert(!infeasible);
-                  ++(*naggrvars);
 
-                  SCIP_CALL( SCIPdelCons(scip, cons) );
-                  ++(*ndelconss);
+                  if( aggregated )
+                     ++(*naggrvars);
+
+                  if( redundant )
+                  {
+                     SCIP_CALL( SCIPdelCons(scip, cons) );
+                     ++(*ndelconss);
+                  }
 
                   continue;
                }
@@ -4599,16 +4607,24 @@ SCIP_RETCODE upgradeConss(
                   SCIP_Bool redundant;
                   SCIP_Bool aggregated;
 
+                  if( SCIPdoNotAggr(scip) )
+                     continue;
+
                   SCIPdebugMsg(scip, "varbound constraint <%s>: aggregate <%s> - <%s> == 0\n",
                      SCIPconsGetName(cons), SCIPvarGetName(consdata->var), SCIPvarGetName(consdata->vbdvar));
 
                   /* aggregate both variables */
                   SCIP_CALL( SCIPaggregateVars(scip, consdata->var, consdata->vbdvar, 1.0, -1.0, 0.0, &infeasible, &redundant, &aggregated) );
                   assert(!infeasible);
-                  ++(*naggrvars);
 
-                  SCIP_CALL( SCIPdelCons(scip, cons) );
-                  ++(*ndelconss);
+                  if( aggregated )
+                     ++(*naggrvars);
+
+                  if( redundant )
+                  {
+                     SCIP_CALL( SCIPdelCons(scip, cons) );
+                     ++(*ndelconss);
+                  }
 
                   continue;
                }

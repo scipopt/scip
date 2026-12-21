@@ -1454,7 +1454,7 @@ SCIP_RETCODE dualPresolving(
     *  - Packing:  var1 + var2 <= 1 and the objective of var1 is non-positive.
     * In both cases, var1 + var2 = 1 holds in every optimal solution.
     */
-   if( setppctype != SCIP_SETPPCTYPE_PARTITIONING && nvars == 2 && indepidx >= 0 )
+   if( setppctype != SCIP_SETPPCTYPE_PARTITIONING && nvars == 2 && indepidx >= 0 && !SCIPdoNotAggr(scip) )
    {
       SCIP_Bool redundant;
       SCIP_Bool aggregated;
@@ -1465,15 +1465,18 @@ SCIP_RETCODE dualPresolving(
 
       SCIP_CALL( SCIPaggregateVars(scip, vars[indepidx], vars[idx2], 1.0, 1.0, 1.0, &infeasible, &redundant, &aggregated) );
       assert(!infeasible);
-      assert(redundant);
-      assert(aggregated);
-      ++(*naggrvars);
 
-      /* remove constraint since it is redundant */
-      SCIP_CALL( SCIPdelCons(scip, cons) );
-      ++(*ndelconss);
+      if( aggregated )
+         ++(*naggrvars);
 
-      *result = SCIP_SUCCESS;
+      if( redundant )
+      {
+         /* remove constraint since it is redundant */
+         SCIP_CALL( SCIPdelCons(scip, cons) );
+         ++(*ndelconss);
+
+         *result = SCIP_SUCCESS;
+      }
 
       return SCIP_OKAY;
    }
