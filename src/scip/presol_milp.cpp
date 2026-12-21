@@ -795,8 +795,8 @@ SCIP_RETCODE performRationalPresolving(
 #else
          assert( type == ReductionType::kSubstitutedCol );
 #endif
-         SCIP_Bool infeas;
-         SCIP_Bool aggregated;
+         SCIP_Bool infeas = FALSE;
+         SCIP_Bool aggregated = FALSE;
          SCIP_Bool redundant = FALSE;
          SCIP_RATIONAL* constant;
          if( rowlen == 2 )
@@ -836,7 +836,7 @@ SCIP_RETCODE performRationalPresolving(
             SCIPrationalFreeBuffer(SCIPbuffer(scip), &tmpscalarx);
             SCIPrationalFreeBuffer(SCIPbuffer(scip), &constant);
          }
-         else
+         else if( !SCIPdoNotMultaggr(scip) )
          {
             SCIP_RATIONAL* colCoef;
             SCIP_RATIONAL* updatedSide;
@@ -1356,8 +1356,8 @@ SCIP_RETCODE performRealPresolving(
 #else
          assert( type == ReductionType::kSubstitutedCol );
 #endif
-         SCIP_Bool infeas;
-         SCIP_Bool aggregated;
+         SCIP_Bool infeas = FALSE;
+         SCIP_Bool aggregated = FALSE;
          SCIP_Bool redundant = FALSE;
          SCIP_Real constant = 0.0;
          if( rowlen == 2 )
@@ -1390,7 +1390,7 @@ SCIP_RETCODE performRealPresolving(
 
             SCIP_CALL( SCIPaggregateVars(scip, varx, vary, scalarx, scalary, updatedSide, &infeas, &redundant, &aggregated) );
          }
-         else
+         else if( !SCIPdoNotMultaggr(scip) )
          {
             SCIP_Real colCoef = 0.0;
             SCIP_Real updatedSide;

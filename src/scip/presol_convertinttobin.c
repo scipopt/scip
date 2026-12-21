@@ -285,14 +285,14 @@ SCIP_DECL_PRESOLEXEC(presolExecConvertinttobin)
       /* aggregate integer and binary variable */
       SCIP_CALL( SCIPmultiaggregateVar(scip, vars[v], nnewbinvars, newbinvars, (SCIP_Real*)newbinvarcoeffs, lb, &infeasible, &aggregated) );
       assert(!infeasible);
-      assert(aggregated);
 
-      (void) SCIPsnprintf(newconsname, SCIP_MAXSTRLEN, "%s_bin_knapsack", SCIPvarGetName(vars[v]));
 
-      if( !noconsknapsack )
+      if( aggregated && !noconsknapsack )
       {
-         int nodd;
-         nodd = 0;
+         int nodd = 0;
+
+         (void) SCIPsnprintf(newconsname, SCIP_MAXSTRLEN, "%s_bin_knapsack", SCIPvarGetName(vars[v]));
+
          while( domainsize % 2 == 1 )
          {
             nodd++;
@@ -323,7 +323,8 @@ SCIP_DECL_PRESOLEXEC(presolExecConvertinttobin)
       {
          /* release binary variable */
          SCIP_CALL( SCIPreleaseVar(scip, &newbinvars[v2]) );
-         (*nchgvartypes)++;
+         if( aggregated )
+            (*nchgvartypes)++;
       }
 
       SCIPfreeBufferArray(scip, &newbinvars);
