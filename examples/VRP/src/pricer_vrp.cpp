@@ -217,16 +217,12 @@ SCIP_RETCODE ObjPricerVRP::pricing(
  *  - construct the reduced-cost arc lengths from these values
  *  - find the shortest admissible tour with respect to these lengths
  *  - if this tour has negative reduced cost, add it to the LP
- *
- *  possible return values for *result:
- *  - SCIP_SUCCESS    : at least one improving variable was found, or it is ensured that no such variable exists
- *  - SCIP_DIDNOTRUN  : the pricing process was aborted by the pricer, there is no guarantee that the current LP solution is optimal
  */
 SCIP_DECL_PRICERREDCOST(ObjPricerVRP::scip_redcost)
 {
    SCIPdebugMsg(scip, "call scip_redcost ...\n");
 
-   /* set result pointer, see above */
+   /* set result pointer */
    *result = SCIP_SUCCESS;
 
    /* call pricing routine */

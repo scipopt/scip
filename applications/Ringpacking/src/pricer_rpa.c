@@ -50,7 +50,7 @@
  * the solution by the normal \SCIP framework. If, on the other hand, the best solution found by both methods is negative,
  * we have found an improving pattern, whose corresponding variable needs to be added to the restricted master problem.
  * It is possible (and not unlikely) that neither method succeeds in finding a pattern with negative solution value. In
- * that case, we also exit the pricing loop, just as if we had found an optimal solution, and proceed with enforcing
+ * that case, we stop pricing early, such that the LP solution is no valid dual bound, and proceed with enforcing
  * integrality resulting in a feasible primal solution to the whole problem.
  *
  * In case that the pricing problem cannot be solved to optimality, we cannot directly deduce a lower bound for the
@@ -819,14 +819,12 @@ SCIP_DECL_PRICERREDCOST(pricerRedcostRingpacking)
    probdata = SCIPgetProbData(scip);
    assert(probdata != NULL);
 
-   /* switch to price-and-price algorithm when dual bound has become invalid */
-   *result = SCIPprobdataIsDualboundInvalid(probdata) ? SCIP_SUCCESS : SCIP_DIDNOTRUN;
+   *result = SCIP_SUCCESS;
 
-   /* only run pricer in the root node */
+   /* only run pricer in the root node while continuing as heuristic afterwards */
    if( SCIPgetDepth(scip) > 0 )
    {
       SCIPprobdataInvalidateDualbound(scip, probdata);
-      *result = SCIP_SUCCESS;
       return SCIP_OKAY;
    }
 
@@ -853,12 +851,8 @@ SCIP_DECL_PRICERREDCOST(pricerRedcostRingpacking)
    SCIP_CALL( solvePricingHeuristic(scip, probdata, pricerdata, lambdas, heurtimelimit, pricerdata->heuriterlim, &success) );
    pricerdata->timeleft -= SCIPgetSolvingTime(scip);
 
-   if( success )
-   {
-      *result = SCIP_SUCCESS;
-   }
    /* solve pricing problem as MINLP if heuristic was not successful and dual bound is still valid */
-   else if ( !SCIPprobdataIsDualboundInvalid(probdata) )
+   if ( !success && !SCIPprobdataIsDualboundInvalid(probdata) )
    {
       nlptimelimit = MIN3(pricerdata->timeleft, pricerdata->nlptilim, totaltilim - SCIPgetSolvingTime(scip)); /*lint !e666*/
       pricerdata->timeleft += SCIPgetSolvingTime(scip);
@@ -886,9 +880,9 @@ SCIP_DECL_PRICERREDCOST(pricerRedcostRingpacking)
       /* updates dual bound that is stored in the problem data */
       SCIPprobdataUpdateDualbound(scip, probdata, *lowerbound);
 
-      /* MINLP found an improving column or pricing problem could have been solved to optimality */
-      if( success || solstat == SCIP_STATUS_OPTIMAL || SCIPisFeasGE(scip, redcostslb, 0.0) )
-         *result = SCIP_SUCCESS;
+      /* MINLP did not find improving column and pricing problem could not be solved to optimality */
+      if( !success && solstat != SCIP_STATUS_OPTIMAL && SCIPisFeasLT(scip, redcostslb, 0.0) )
+         *stopearly = TRUE;
    }
 
    /* free memory */

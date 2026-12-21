@@ -488,8 +488,9 @@ SCIP_DECL_PRICERREDCOST(pricerRedcostColoring)
    {
       SCIPdebugMessage("maxrounds reached, pricing interrupted\n");
 
-      /* set result and lowerbound pointer */
-      *result = SCIP_DIDNOTRUN;
+      /* set result, stopearly, and lowerbound */
+      *result = SCIP_SUCCESS;
+      *stopearly = TRUE;
       *lowerbound = pricerdata->lowerbound;
 
       return SCIP_OKAY;
