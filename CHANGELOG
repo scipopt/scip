@@ -120,6 +120,7 @@ Fixed bugs
 - avoid endless presolving in cons_linear and presol_convertinttobin if aggregations are disabled or rejected
 - maintain constraints in cons_and, cons_logicor, cons_pseudoboolean, cons_setppc, cons_varbound, cons_xor, presol_boundshift, presol_redvub, and presol_milp if aggregations and multiaggregations are disabled or rejected
 - attempt early branching if any pricer sets stopearly and only declare abort in final pricing round
+- remove invalid transformation of given dual bound during presolving in SCIPupdateLocalDualbound()
 
 Examples and applications
 -------------------------
