@@ -438,96 +438,98 @@ Miscellaneous
 Fixed bugs
 ----------
 
-- fixed symmetry detection for linear constraints that are free on both sides
-- fixed compilation of SCIPprintSysError() on macOS when _GNU_SOURCE is defined
-- added missing void in the parameter lists of SCIPtpiGetNumThreads() and SCIPtpiGetThreadNum() for TPI=omp
-- include <cstdlib> in multiprecision.hpp, which uses atof()
-- corrected memory allocation condition for storing column swaps in symmetry_orbitopal
-- change header include order for PaPILO presolver to avoid template instantiation issues with Boost headers on some systems
-- avoid use of %I64d format specifier on Windows when not using Microsoft-compatible compiler
-- use pkg-config to detect Ipopt libs with cmake on Windows when not using Microsoft-compatible compiler (e.g., MINGW)
-- fixed nondeterministic selection of the winning solver in concurrent solving when several solvers reach an
-  optimal status; ties are now broken by the smallest solver id
-- fixed inverted avoidmemout check when deciding number of threads for concurrent solve
-- move definition of ObjTable::scip_output() into objtable.h to avoid missing symbols (vtable, typeinfo) when linking SCIP library
-- fix problems when using the clone() methods by making clonable objscip classes visible in shared/dynamic libraries
-  (so the typeinfo of the classes becomes available)
-- fixed invalid memory access in LP and MPS writers for a nonlinear constraint that is not quadratic after simplification changes
-- added some missing checks for string buffer sizes
-- fixed possible invalid cuts for x^n with n odd and x having mixed sign
-- fixed that bound disjunction constraints were created for variables that appeared only in a single linear constraint and that
-  could be restricted to be on their bound even though this is disabled by default (constraints/nonlinear/checkvarlocks = t)
-- fixed that with constraints/nonlinear/checkvarlocks = b bound disjunction constraints were created also when it was possible
-  to just change the variable type
-- for the domain propagation of nonlinear constraints, relax also fixed variables slightly with the default constraints/nonlinear/varboundrelax=r
-- ranged row propagation no longer creates artificial constraints from unchecked linear constraints, in particular
-  from artificial constraints themselves, which could cascade into many redundant constraints causing memory exhaustion
-- reset coefficient state after setting objective offset in LP reader
-- use SCIPcalcMemGrowSize() in distribution branching and diving heuristic to avoid integer overflow
-- issue NODEINFEASIBLE event for focus nodes that are cut off while switching the path
-- fixed use of non-default path to readline headers in cmake builds
-- made sure that nauty is terminated if the maximum number of generators is reached
-- skip mapping data of untransformed and-constraints in pseudoboolean constraint initialization to avoid segmentation fault for example in IIS generation
-- reset valid depth for local constraint in SCIPconsSetLocal() to avoid invalid globality e.g. within disjunction constraint
-- fixed uninitialized data in exact LU factorization (rectlu) leading to wrong results
 - consider all binary objective variables in the pseudoobj propagator to avoid invalid conflicts
-- set variable status in SCIPvarColumn(), SCIPvarColumnExact(), SCIPvarMultiaggregate(), SCIPvarMultiaggregateExact(), and node status in treeCreateProbingNode() after data allocation succeeds to enable freeing after data allocation fails
+- fixed that the clique heuristic added an invalid conflict when its sub-SCIP was not a valid copy or infeasible only because of the objective limit
 - keep best passed solution in trysol heuristic also for maximization
 - set subscip-depth for subscip of repair heuristic
-- check bound array memory reallocations in conflictClearResolution()
-- fixed that the dynamic lookahead in branch_relpscost did not reset the dual gain sample count and mean at the start of
-  each branching call
-- fixed that SCIPeventqueueAdd() recorded a variable's event queue position before appending the event, which left a
-  stale position if the append failed
-- do not print certificate lines for aggregation rows that become redundant in SCIPaggrRowSumRows()
-- ExactSCIP: remove dual proof constraints from the certificate hashmap whenever they are deleted from the conflict store to avoid SCIP_KEYALREADYEXISTING errors
 - mark LP primal and dual feasible when ignoring instability if LP interface reports optimality
-- use SCIPintervalNegateReal() in safe cut generation to prevent the compiler from folding coef * (-bound) into -(coef * bound) and thereby producing invalid cuts
 - maintain cutoff bound when objective offset or scale changes especially to keep objective parallel constraints enforced
-- fixed wrong way of determining if flower inequality separation is called for the first time at current node.
-- fixed implicit deactivation of flower inequality separation upon freeTranform().
+- skip mapping data of untransformed and-constraints in pseudoboolean constraint initialization to avoid segmentation fault for example in IIS generation
+- ranged row propagation no longer creates artificial constraints from unchecked linear constraints, in particular from artificial constraints themselves, which could cascade into many redundant constraints causing memory exhaustion
+- avoid endless presolving of linear constraints and in convertinttobin presolver if aggregations are disabled or rejected
+- maintain constraints in and, logicor, pseudoboolean, setppc, varbound, and xor constraint handlers and boundshift, redvub, and milp presolvers if aggregations and multiaggregations are disabled or rejected
+- remove invalid transformation of given dual bound during presolving in SCIPupdateLocalDualbound()
+- fixed recognizing node in Benders' cuts by using node number instead of node memory address
+- fixed determining if flower inequality separation is called for the first time at current node
+- fixed implicit deactivation of flower inequality separation after solve
+- handle constraint dependencies during IIS generation by postponing deletion of required constraints to ensure final irreducibility
+- reset coefficient state after setting objective offset in LP reader
+- fixed nondeterministic selection of the winning solver in concurrent solving when several solvers reach an optimal status; ties are now broken by the smallest solver id
+- fixed inverted avoidmemout check when deciding number of threads for concurrent solve
+- fixed that info messages printed to a file (or only to the log file) were passed to the dialog message callback instead of the info message callback, which called a NULL function pointer if the handler had no dialog callback
+- fixes issues when calling SCIPisStopped() at very early or late stages; in a future version, it may become disallowed to call SCIPisStopped() in stages before TRANSFORMED or after SOLVED
+- fixed double-allocation of debug solution data upon SCIPcopy
+- set variable status in SCIPvarColumn(), SCIPvarColumnExact(), SCIPvarMultiaggregate(), SCIPvarMultiaggregateExact(), and node status in treeCreateProbingNode() after data allocation succeeds to enable freeing after data allocation fails
+- fixed that SCIPeventqueueAdd() recorded a variable's event queue position before appending the event, which left a stale position if the append failed
+- check bound array memory reallocations when clearing resolution in conflict analysis
+- added some missing checks for string buffer sizes
+
+Branch-and-Bound:
+- issue NODEINFEASIBLE event for focus nodes that are cut off while switching the path
 - cut off node bounded by solution of aborted pricing before branching by applying bounding after storing it
 - continue only focus node interrupted before being solved while applying cut off to last node directly
-- constraint handler for Benders' cuts uses current node number instead of current node since the former may be reused.
-- fixed double-allocation of debug solution data upon SCIPcopy and added assertions to debug.c to make scanbuild happy.
-- handle constraint dependencies during IIS generation by postponing deletion of required constraints to ensure final irreducibility
-- correct equality logic in lpExactFlushChgCols() and lpExactFlushChgRows() to properly flush exact LP changes
+- reset valid depth for local constraint in SCIPconsSetLocal() to avoid invalid globality, e.g., within disjunction constraint
+- attempt early branching if any pricer sets stopearly and only declare abort in final pricing round
+- fixed that the dynamic lookahead in relpscost branching did not reset the dual gain sample count and mean at the start of each branching call
+- use SCIPcalcMemGrowSize() in distribution branching and diving heuristic to avoid integer overflow
+- visualize lower bound also for root restoration in solve initialization and for node cutoff
+
+Symmetry Handling:
+- corrected memory allocation condition for storing column swaps in symmetry_orbitopal
+- made sure that nauty is terminated if the maximum number of generators is reached
+- subdivide parallel edges of symmetry detection graphs, because they are possibly not correctly handled by graph automorphism tools
+- fixed wrong bookkeeping of expressions that have already been handled for detecting symmetries in cons_nonlinear
+- corrected update of transposed permutation matrix in symmetry handling when new involutions are detected and reflection symmetries are handled
+- fixed symmetry detection for linear constraints that are free on both sides
+
+Nonlinear Constraints:
+- fixed that bound disjunction constraints were created for variables that appeared only in a single linear constraint and that could be restricted to be on their bound even though this is disabled by default (constraints/nonlinear/checkvarlocks = t)
+- fixed that with constraints/nonlinear/checkvarlocks = b bound disjunction constraints were created also when it was possible to just change the variable type
+- fixed that variables that appear in only one constraint in a product with negative coefficient were possibly wrongly restricted to bounds
+- fixed wrong simplification of concatenated power expressions with negative odd integer exponents
+- fixed forward and backward domain propagation for some quotients
+- slightly relax some intermediate intervals during propagation of nonlinear constraints when this helps to avoid a cutoff
+- in domain propagation, relax also fixed variables slightly with the default constraints/nonlinear/varboundrelax=r
+- relax right-hand-side of bivariate linear inequalities derived by OBBT for bilinear terms using bound from dual solution of the OBBT LP
+- fixed monotonicity for log, entropy, and power expressions when the argument domain contains singularities
+- fixed that domain errors of entropy(x) where not correctly taken into account when simplifying and computing initial linear relaxation
+- fixed possible invalid cuts for x^n with n odd and x having mixed sign
+- fixed wrong linear estimators for convex expressions when the reference point where to linearize is slightly outside bounds in a nonconvex region
+- fixed reference point for overestimator of logarithm in an integer variable with value smaller 1.0
+- fixed invalid memory access in LP and MPS writers for a nonlinear constraint that is not quadratic after simplification changes
+- fixed that coefficient of product expression was forgotten when writing into nl file
+- fixed that expressions may have wrongly been considered to have already been visited by an expr iterator or been evaluated at the current point after a reset of SCIP statistics (very rare or artificial cases)
+
+Exact Solving and Verification:
+- fixed uninitialized data in exact LU factorization (rectlu) leading to wrong results
+- use SCIPintervalNegateReal() in safe cut generation to prevent the compiler from folding coef * (-bound) into -(coef * bound) and thereby producing invalid cuts
+- correct equality logic when flushing exact LP changes
 - unset solved status in SCIPlpExactLink() to maintain consistent exact LP state
 - reject floating-point solution in exactsol constraint check also without improving buffered solution
 - reset reparation result in exactsol constraint check to continue exact reparation after infeasible result
-- visualize lower bound also for root restoration in initSolve() and for node cutoff in SCIPnodeCutoff(), SCIPnodepqBound(), and SCIPnodeFocus()
-- fixed that variables that appear in only one constraint in a product with negative coefficient were possibly wrongly restricted to bounds
-- slightly relax some intermediate intervals during propagation of nonlinear constraints when this helps to avoid a cutoff
-- fixed monotonicity for log, entropy, and power expressions when the argument domain contains singularities
-- fixed that API function SCIPgetNPartialSols() was not visible (or exported) in shared libraries
-- fixed that coefficient of product expression was forgotten when writing into nl file
-- fixed that domain errors of entropy(x) where not correctly taken into account when simplifying and computing initial linear relaxation
-- fixed that expressions may have wrongly been considered to have already been visited by an expr iterator or been evaluated at the current point
-  after a reset of SCIP statistics (very rare or artificial cases)
-- fixed wrong linear estimators for convex expressions when the reference point where to linearize is slightly outside bounds in a nonconvex region
-- fixed wrong simplification of concatenated power expressions with negative odd integer exponents
-- fixed forward and backward domain propagation for some quotients
-- relax right-hand-side of bivariate linear inequalities derived by OBBT for bilinear terms using bound from dual solution of the OBBT LP
-- fixed reference point for overestimator of logarithm in an integer variable with value smaller 1.0
-- fixes issues when calling SCIPisStopped() at very early or late stages; in a future version, it may become disallowed to call SCIPisStopped() in stages before TRANSFORMED or after SOLVED
-- subdivide parallel edges of symmetry detection graphs, because they are not possibly correctly handled by graph automorphism tools
-- fixed wrong bookkeeping of expressions that have already been handled for detecting symmetries in cons_nonlinear
-- corrected update of transposed permutation matrix in symmetry handling when new involutions are detected and reflection symmetries are handled
-- fixed that the clique heuristic added an invalid conflict when its sub-SCIP was not a valid copy or infeasible only because of the objective limit
-- fixed that info messages printed to a file (or only to the log file) were passed to the dialog message callback instead of the info message callback, which called a NULL function pointer if the handler had no dialog callback
-- avoid endless presolving in cons_linear and presol_convertinttobin if aggregations are disabled or rejected
-- maintain constraints in cons_and, cons_logicor, cons_pseudoboolean, cons_setppc, cons_varbound, cons_xor, presol_boundshift, presol_redvub, and presol_milp if aggregations and multiaggregations are disabled or rejected
-- attempt early branching if any pricer sets stopearly and only declare abort in final pricing round
-- remove invalid transformation of given dual bound during presolving in SCIPupdateLocalDualbound()
 - include the exact objective offset of the original problem when recomputing the exact objective value
 - include the original objective offset when recomputing the exact objective value in SCIPsolRecomputeInternObjExact()
 - print the pseudo objective bound to the certificate if root LP was not solved
+- remove dual proof constraints from the certificate hashmap whenever they are deleted from the conflict store to avoid SCIP_KEYALREADYEXISTING errors
+- do not print certificate lines for aggregation rows that become redundant in SCIPaggrRowSumRows()
 
-Examples and applications
+Build and API:
+- fixed compilation of SCIPprintSysError() on macOS when _GNU_SOURCE is defined
+- added missing void in the parameter lists of SCIPtpiGetNumThreads() and SCIPtpiGetThreadNum() for TPI=omp
+- include <cstdlib> in multiprecision.hpp, which uses atof()
+- change header include order for PaPILO presolver to avoid template instantiation issues with Boost headers on some systems
+- avoid use of %I64d format specifier on Windows when not using Microsoft-compatible compiler
+- use pkg-config to detect Ipopt libs with cmake on Windows when not using Microsoft-compatible compiler (e.g., MINGW)
+- fixed use of non-default path to readline headers in cmake builds
+- move definition of ObjTable::scip_output() into objtable.h to avoid missing symbols (vtable, typeinfo) when linking SCIP library
+- fix problems when using the clone() methods by making clonable objscip classes visible in shared/dynamic libraries (so the typeinfo of the classes becomes available)
+- fixed that API function SCIPgetNPartialSols() was not visible (or exported) in shared libraries
+
+Examples and Applications
 -------------------------
 
-- in application Coloring initialize coloring in heur_init to avoid non-deterministic behavior
-- set stopearly with result SCIP_SUCCESS to indicate aborted pricing in example Binpacking and applications Coloring and Ringpacking
+- Coloring application: initialize coloring in heur_init to avoid non-deterministic behavior
+- Binpacking example and Coloring and Ringpacking applications: set stopearly with result SCIP_SUCCESS to indicate aborted pricing
 
 Miscellaneous
 -------------

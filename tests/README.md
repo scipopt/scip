@@ -81,11 +81,7 @@ See above for the easiest way to compile and run tests. For simply running tests
 make
 ```
 
-This creates `CTestTestfile.cmake` with a list of the test to run and then calls `ctest --output-on-failure`. By default, tests in `src/bugs/` are not compiled or run since they take a long time. To compile and run them:
-
-```
-make BUGS=true
-```
+This creates `CTestTestfile.cmake` with a list of the test to run and then calls `ctest --output-on-failure`.
 
 You can also run a single test, e.g.
 ```
@@ -95,8 +91,6 @@ To run all tests that match a regular expression, use
 ```
  >> make FILTER=gauge
 ```
-
-TODO: Define a policy for moving/removing tests in `src/bugs` once the bugs are fixed.
 
 ### With the CMake System
 
