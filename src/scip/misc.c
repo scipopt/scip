@@ -20,7 +20,7 @@
 /*  You should have received a copy of the Apache-2.0 license                */
 /*  along with SCIP; see the file LICENSE. If not visit scipopt.org.         */
 /*                                                                           */
-/* * * * * * * * * * * * * * * * * * * * * * * * * * * i* * * * * * * * * * * */
+/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
 /**@file   misc.c
  * @ingroup OTHER_CFILES
