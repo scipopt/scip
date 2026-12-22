@@ -4254,10 +4254,8 @@ SCIP_RETCODE SCIPupdateLocalDualbound(
 
    case SCIP_STAGE_PRESOLVING:
    case SCIP_STAGE_PRESOLVED:
-      /* since no root node, for which we could update the dual bound, has been create yet, update the dual bound stored in
-       * the problem data
-       */
-      SCIPprobUpdateDualbound(scip->transprob, SCIPprobExternObjval(scip->transprob, scip->origprob, scip->set, newbound));
+      /* update dual bound of problem data since no root node has been created yet */
+      SCIPprobUpdateDualbound(scip->transprob, newbound);
       break;
 
    case SCIP_STAGE_SOLVING:
