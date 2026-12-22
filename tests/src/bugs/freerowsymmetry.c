@@ -45,7 +45,6 @@
 
 #include "scip/scip.h"
 #include "scip/scipdefplugins.h"
-#include "scip/prop_symmetry.h"
 #include "symmetry/compute_symmetry.h"
 #include "include/scip_test.h"
 
@@ -62,13 +61,15 @@ void setup(void)
    SCIP_CALL( SCIPcreate(&scip) );
    SCIP_CALL( SCIPincludeDefaultPlugins(scip) );
 
-   /* compute permutation symmetries; usesymmetry is set explicitly so that the test does not
+   /* compute permutation symmetries; symmetries are enabled explicitly so that the test does not
     * depend on the default value of the parameter
     */
-   SCIP_CALL( SCIPsetIntParam(scip, "misc/usesymmetry", 1) );
-   SCIP_CALL( SCIPsetIntParam(scip, "propagating/symmetry/symtype", 0) );
+   SCIP_CALL( SCIPsetBoolParam(scip, "symmetries/enabled", TRUE) );
+   SCIP_CALL( SCIPsetIntParam(scip, "symmetries/symtype", 0) );
+   /* TODO do these have an equivalent in SCIP 11?
    SCIP_CALL( SCIPsetBoolParam(scip, "propagating/symmetry/checksymmetries", TRUE) );
    SCIP_CALL( SCIPsetBoolParam(scip, "propagating/symmetry/detectsubgroups", FALSE) );
+   */
 
    /* this is the actual trigger: with presolving disabled, cons_linear cannot remove a
     * constraint that is free on both sides, but symmetries are still computed
@@ -86,7 +87,7 @@ void teardown(void)
    }
 
    SCIP_CALL( SCIPfree(&scip) );
-   cr_assert_eq(BMSgetMemoryUsed(), 0, "Memory leak!");
+   TEST_ASSERT_EQUAL(BMSgetMemoryUsed(), 0, "Memory leak!");
 }
 
 /** setup problem
@@ -131,20 +132,21 @@ void createProblem(
 static
 void checkSwapSymmetry(void)
 {
+   SYM_SYMTYPE symtype;
    SCIP_VAR** permvars;
    int** perms;
    int npermvars;
    int nperms;
 
-   SCIP_CALL( SCIPgetSymmetry(scip, &npermvars, &permvars, NULL, &nperms, &perms,
-         NULL, NULL, NULL, NULL, NULL, NULL, NULL) );
+   SCIP_CALL( SCIPgetSymmetry(scip, &symtype, &npermvars, &permvars, NULL, &nperms, &perms,
+         NULL, NULL, NULL, NULL, NULL) );
 
-   cr_assert_eq(npermvars, NVARS, "expected %d variables to be affected by symmetry, but got %d\n",
+   TEST_ASSERT_EQUAL(npermvars, NVARS, "expected %d variables to be affected by symmetry, but got %d\n",
       NVARS, npermvars);
-   cr_assert_eq(nperms, 1, "expected exactly one symmetry generator, but got %d\n", nperms);
-   cr_assert_eq(perms[0][0], 1, "expected the generator to map variable 0 to 1, but it maps it to %d\n",
+   TEST_ASSERT_EQUAL(nperms, 1, "expected exactly one symmetry generator, but got %d\n", nperms);
+   TEST_ASSERT_EQUAL(perms[0][0], 1, "expected the generator to map variable 0 to 1, but it maps it to %d\n",
       perms[0][0]);
-   cr_assert_eq(perms[0][1], 0, "expected the generator to map variable 1 to 0, but it maps it to %d\n",
+   TEST_ASSERT_EQUAL(perms[0][1], 0, "expected the generator to map variable 1 to 0, but it maps it to %d\n",
       perms[0][1]);
 }
 
@@ -154,7 +156,7 @@ void checkSwapSymmetry(void)
  *
  *  This is the instance the assertion was originally found on.
  */
-Test(freerowsymmetry, emptyfreerow, .init = setup, .fini = teardown)
+void test_emptyfreerow(void)
 {
    /* skip test if no symmetry can be computed */
    if( !SYMcanComputeSymmetry() )
@@ -164,13 +166,13 @@ Test(freerowsymmetry, emptyfreerow, .init = setup, .fini = teardown)
 
    SCIP_CALL( SCIPpresolve(scip) );
 
-   cr_assert_eq(SCIPgetStage(scip), SCIP_STAGE_PRESOLVED, "presolving did not finish, stage is %d\n",
+   TEST_ASSERT_EQUAL(SCIPgetStage(scip), SCIP_STAGE_PRESOLVED, "presolving did not finish, stage is %d\n",
       SCIPgetStage(scip));
 
 }
 
 /** a constraint over both variables that is free on both sides must not break symmetry detection */
-Test(freerowsymmetry, freerow, .init = setup, .fini = teardown)
+void test_freerow(void)
 {
    /* skip test if no symmetry can be computed */
    if( !SYMcanComputeSymmetry() )
@@ -180,7 +182,7 @@ Test(freerowsymmetry, freerow, .init = setup, .fini = teardown)
 
    SCIP_CALL( SCIPpresolve(scip) );
 
-   cr_assert_eq(SCIPgetStage(scip), SCIP_STAGE_PRESOLVED, "presolving did not finish, stage is %d\n",
+   TEST_ASSERT_EQUAL(SCIPgetStage(scip), SCIP_STAGE_PRESOLVED, "presolving did not finish, stage is %d\n",
       SCIPgetStage(scip));
 
    /* the free constraint restricts nothing, so the two binary variables can still be permuted */
@@ -189,7 +191,7 @@ Test(freerowsymmetry, freerow, .init = setup, .fini = teardown)
 }
 
 /** reference: the same constraint with finite sides is handled correctly */
-Test(freerowsymmetry, boundedrow, .init = setup, .fini = teardown)
+void test_boundedrow(void)
 {
    /* skip test if no symmetry can be computed */
    if( !SYMcanComputeSymmetry() )
@@ -199,9 +201,22 @@ Test(freerowsymmetry, boundedrow, .init = setup, .fini = teardown)
 
    SCIP_CALL( SCIPpresolve(scip) );
 
-   cr_assert_eq(SCIPgetStage(scip), SCIP_STAGE_PRESOLVED, "presolving did not finish, stage is %d\n",
+   TEST_ASSERT_EQUAL(SCIPgetStage(scip), SCIP_STAGE_PRESOLVED, "presolving did not finish, stage is %d\n",
       SCIPgetStage(scip));
 
    checkSwapSymmetry();
 
+}
+
+void setUp(void) { setup(); }
+
+void tearDown(void) { teardown(); }
+
+int main(void)
+{
+   UNITY_BEGIN();
+   RUN_TEST(test_emptyfreerow);
+   RUN_TEST(test_freerow);
+   RUN_TEST(test_boundedrow);
+   return UNITY_END();
 }
