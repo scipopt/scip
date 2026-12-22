@@ -15065,12 +15065,13 @@ SCIP_RETCODE addSymmetryInformation(
    rhs = consdata->rhs - constant;
 
    /* if rhs is infinite, normalize rhs to be finite to make sure that different encodings
-    * of the same constraint are rated as equal
+    * of the same constraint are rated as equal; this is only possible if the lhs is finite.
+    * A constraint that is free on both sides carries no information and is encoded as is,
+    * so that it still present in the symmetry detection graph to compute formulation symmetries.
     */
-   if ( SCIPisInfinity(scip, rhs) )
+   if( SCIPisInfinity(scip, rhs) && !SCIPisInfinity(scip, -lhs) )
    {
       SCIP_Real tmp;
-      assert(!SCIPisInfinity(scip, -lhs));
 
       for( i = 0; i < nlocvars; ++i )
          vals[i] *= -1;
