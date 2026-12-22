@@ -438,6 +438,7 @@ Miscellaneous
 Fixed bugs
 ----------
 
+- fixed symmetry detection for linear constraints that are free on both sides
 - fixed compilation of SCIPprintSysError() on macOS when _GNU_SOURCE is defined
 - added missing void in the parameter lists of SCIPtpiGetNumThreads() and SCIPtpiGetThreadNum() for TPI=omp
 - include <cstdlib> in multiprecision.hpp, which uses atof()
