@@ -3087,7 +3087,7 @@ SCIP_RETCODE SCIPsolRetransform(
    /* clear the solution and convert it into original space */
    SCIP_CALL( solClearArrays(sol) );
    sol->solorigin = SCIP_SOLORIGIN_ORIGINAL;
-   sol->obj = origprob->objoffset;
+   sol->obj = SCIPprobGetObjoffset(origprob);
 
    /* reinsert the values of the original variables */
    for( v = 0; v < nvars; ++v )
@@ -3203,7 +3203,7 @@ SCIP_RETCODE SCIPsolRetransformExact(
 
    /* clear the solution and convert it into original space */
    SCIP_CALL( solClearArrays(sol) );
-   SCIPrationalSetReal(sol->valsexact->obj, origprob->objoffset);
+   SCIPrationalSetRational(sol->valsexact->obj, SCIPprobGetObjoffsetExact(origprob));
    sol->solorigin = SCIP_SOLORIGIN_ORIGINAL;
 
    /* reinsert the values of the original variables */
@@ -3288,7 +3288,11 @@ void SCIPsolRecomputeInternObjExact(
    nvars = prob->nvars;
    (void) SCIPrationalCreateBuffer(set->buffer, &solval);
 
-   SCIPrationalSetFraction(sol->valsexact->obj, 0LL, 1LL);
+   /* original solutions include the original objective offset */
+   if( SCIPsolIsOriginal(sol) )
+      SCIPrationalSetRational(sol->valsexact->obj, SCIPprobGetObjoffsetExact(prob));
+   else
+      SCIPrationalSetReal(sol->valsexact->obj, 0.0);
 
    /* recompute the objective value */
    for( v = 0; v < nvars; ++v )
