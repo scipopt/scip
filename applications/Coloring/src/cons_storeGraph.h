@@ -132,8 +132,8 @@ void COLORconsGetUnions(
 /** returns the union which has a given node as representative */
 void COLORconsGetUnion(
    SCIP*                 scip,               /**< SCIP data structure */
-   int**                 unionSet,           /**< output: array containig nodes in the union */
-   int*                  length,             /**< output: length of the union */
+   int**                 nodesinunion,       /**< output: array containing nodes in the union */
+   int*                  nnodesinunion,      /**< output: length of the union */
    int                   node                /**< the node, whose union we want to get */
    );
 

@@ -87,14 +87,14 @@ void COLORprobGetStableSets(
    int*                  nstablesets         /**< return value: number of sets */
    );
 
-/** adds a new stable set, the set must be sorted descendingly, 
-    attention: you need to check whether it is new before adding it*/
+/** adds a new stable set, the set must be sorted in descending order;
+ *  @note you need to check whether it is new before adding it
+ */
 SCIP_RETCODE COLORprobAddNewStableSet(
    SCIP*                 scip,               /**< SCIP data structure */
-   int*                  cliquenodes,        /**< array of nodes in the stable set */
-   int                   ncliquenodes,       /**< number of nodes in the stable set */
-   int*                  setindex            /**< return value: index of the stable set, -i-1 if set was not new 
-                                              *   and is already saved as set i */
+   int*                  stablesetnodes,     /**< array of nodes in the stable set */
+   int                   nstablesetnodes,    /**< number of nodes in the stable set */
+   int*                  setindex            /**< return value: index of the stable set */
    );
 
 /** adds a variable that belongs to a given stable set */
@@ -217,11 +217,11 @@ int COLORprobGetNewNodeForOriginalNode(
 
 /* miscellaneous functions */
 
-/** checks whether the given node is in the given array */ 
+/** checks whether the given node is in the given array */
 SCIP_Bool COLORprobIsNodeInArray(
    int                   node,               /**< the number of the node */
-   int*                  arrayNodes,         /**< the nodes of the maximum clique */
-   int                   narraynodes         /**< number of nodes in the maximum clique */
+   int*                  arraynodes,         /**< the nodes of the maximum stableset */
+   int                   narraynodes         /**< number of nodes in the maximum stableset */
    );
 
 /** checks whether the given two given arrays are equal */
