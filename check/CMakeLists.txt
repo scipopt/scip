@@ -599,6 +599,13 @@ set(pairs_Issue
 )
 
 #
+# Pairs of instances and settings for exact solving mode (tested with certificate verification)
+#
+set(pairs_IssueExact
+    "instances/Issue/4310.lp\;8\;exact_no_presolve"
+)
+
+#
 # available reader file extensions for MIP problems
 #
 set(reader_extensions_MIP
@@ -782,6 +789,53 @@ macro(add_pairtests pairs prefix)
     endforeach(pair)
 endmacro(add_pairtests)
 
+macro(add_exactpairtests pairs prefix)
+#
+# loop over pairs, solve with certificate and verify the certificate if VIPR is available
+#
+    foreach(pair ${${pairs}})
+        split_pair(pair)
+        add_test(NAME ${prefix}-${setting}-${basename}
+                COMMAND $<TARGET_FILE:scip> -c "set certificate filename ${basename}.${setting}.vipr
+                    set load ${PROJECT_SOURCE_DIR}/check/coverage/settings/${setting}.set
+                    read ${PROJECT_SOURCE_DIR}/check/${path}
+                    o validatesolve ${optval} ${optval} q"
+                )
+        set_tests_properties(${prefix}-${setting}-${basename}
+                            PROPERTIES
+                                PASS_REGULAR_EXPRESSION "Validation         : Success"
+                                FAIL_REGULAR_EXPRESSION "ERROR|WARNING: unknown parameter|user parameter file <${PROJECT_SOURCE_DIR}/check/coverage/settings/${setting}.set> not found"
+                                DEPENDS scip-build
+                            )
+        if(VIPRCOMP AND VIPRCHK)
+            add_test(NAME ${prefix}-${setting}-${basename}-viprcomp
+                    COMMAND ${VIPRCOMP} ${basename}.${setting}.vipr)
+            set_tests_properties(${prefix}-${setting}-${basename}-viprcomp
+                                PROPERTIES
+                                    DEPENDS ${prefix}-${setting}-${basename}
+                                    PASS_REGULAR_EXPRESSION "Completion of File successful!"
+                                    FAIL_REGULAR_EXPRESSION "Error|Failed"
+                                )
+            add_test(NAME ${prefix}-${setting}-${basename}-vipr
+                    COMMAND ${VIPRCHK} ${basename}.${setting}_complete.vipr)
+            set_tests_properties(${prefix}-${setting}-${basename}-vipr
+                                PROPERTIES
+                                    DEPENDS ${prefix}-${setting}-${basename}-viprcomp
+                                    PASS_REGULAR_EXPRESSION "Successfully verified"
+                                    FAIL_REGULAR_EXPRESSION "Error|Failed"
+                                )
+            add_test(NAME ${prefix}-${setting}-${basename}-vipr_ori
+                    COMMAND ${VIPRCHK} ${basename}.${setting}.vipr_ori)
+            set_tests_properties(${prefix}-${setting}-${basename}-vipr_ori
+                                PROPERTIES
+                                    DEPENDS ${prefix}-${setting}-${basename}
+                                    PASS_REGULAR_EXPRESSION "Successfully verified"
+                                    FAIL_REGULAR_EXPRESSION "Error|Failed"
+                                )
+        endif()
+    endforeach(pair)
+endmacro(add_exactpairtests)
+
 add_instancetests(instances_CP settings_default "CP")
 add_instancetests(instances_linking settings_linking "linking")
 add_instancetests(instances_Indicator settings_Indicator "Indicator")
@@ -810,6 +864,9 @@ add_decompinstancetests(instances_BendersQP settings_BendersQP "BendersQP")
 add_decompinstancetests(instances_BendersDec settings_BendersDec "BendersDec")
 add_decompinstancetests(instances_Decomp settings_Decomp "Decomp")
 add_pairtests(pairs_Issue "Issue")
+if(SCIP_WITH_EXACTSOLVE)
+    add_exactpairtests(pairs_IssueExact "IssueExact")
+endif()
 
 #
 # test writing and reading solutions

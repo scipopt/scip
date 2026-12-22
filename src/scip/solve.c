@@ -6858,7 +6858,14 @@ SCIP_RETCODE SCIPsolveCIP(
 
          if( !(lp->solved && lp->flushed) )
          {
-            SCIP_CALL( SCIPcertificatePrintInheritedBound(set, stat->certificate, focusnode) );
+            if( SCIPnodeGetParent(focusnode) == NULL )
+            {
+               SCIP_CALL( SCIPcertificatePrintDualboundPseudo(stat->certificate, lp->lpexact, focusnode, set, transprob, FALSE, -1, -1L, SCIPsetInfinity(set)) );
+            }
+            else
+            {
+               SCIP_CALL( SCIPcertificatePrintInheritedBound(set, stat->certificate, focusnode) );
+            }
          }
          else if( SCIPlpGetSolstat(lp) == SCIP_LPSOLSTAT_INFEASIBLE && SCIPtreeIsFocusNodeLPConstructed(tree) )
          {

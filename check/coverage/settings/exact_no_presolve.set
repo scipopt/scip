@@ -1,0 +1,7 @@
+# should the problem be solved exactly (without numerical tolerances)?
+# [type: bool, advanced: FALSE, range: {TRUE,FALSE}, default: FALSE]
+exact/enable = TRUE
+
+# maximal number of presolving rounds (-1: unlimited, 0: off)
+# [type: int, advanced: FALSE, range: [-1,2147483647], default: -1]
+presolving/maxrounds = 0
