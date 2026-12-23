@@ -80,10 +80,11 @@ void setup(void)
 static
 void teardown(void)
 {
-   for( int i = 0; i < NVARS; ++i )
-   {
-      SCIP_CALL( SCIPreleaseVar(scip, &vars[i]) );
-   }
+   if( SYMcanComputeSymmetry() )
+      for( int i = 0; i < NVARS; ++i )
+      {
+         SCIP_CALL( SCIPreleaseVar(scip, &vars[i]) );
+      }
 
    SCIP_CALL( SCIPfree(&scip) );
    cr_assert_eq(BMSgetMemoryUsed(), 0, "Memory leak!");
