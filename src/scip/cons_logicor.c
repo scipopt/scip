@@ -777,7 +777,7 @@ SCIP_RETCODE dualPresolving(
 
    /* In the special case of two variables, where one variable is independent and is minimized, we can aggregate variables:
     *  We have var1 + var2 >= 1 and var1 is independent with positive objective. Then var1 + var2 == 1 holds. */
-   if( nvars == 2 && indepidx >= 0 && !SCIPdoNotAggr(scip) )
+   if( nvars == 2 && indepidx >= 0 && !SCIPconsIsModifiable(cons) && !SCIPdoNotAggr(scip) )
    {
       SCIP_Bool redundant;
       SCIP_Bool aggregated;
@@ -3042,7 +3042,7 @@ SCIP_RETCODE removeRedundantConssAndNonzeros(
    while( *nfixedvars != lastnfixedvars )
    {
       lastnfixedvars = *nfixedvars;
-      for( c = nconss - 1; c >= 0; --c )
+      for( c = nmyconss - 1; c >= 0; --c )
       {
          cons = myconss[c];
          assert(cons != NULL);
@@ -3083,6 +3083,14 @@ SCIP_RETCODE removeRedundantConssAndNonzeros(
 
          assert(consdata->nvars >= 2);
       }
+   }
+
+   /* we can stop if there are less than two constraints left to compare */
+   if( nmyconss < 2 )
+   {
+      SCIPfreeBufferArray(scip, &myconss);
+
+      return SCIP_OKAY;
    }
 
    SCIPsortPtr((void**)myconss, conssLogicorComp, nmyconss);
@@ -3293,7 +3301,7 @@ SCIP_RETCODE shortenConss(
 
       assert(cons != NULL);
 
-      if( SCIPconsIsDeleted(cons) )
+      if( SCIPconsIsDeleted(cons) || SCIPconsIsModifiable(cons) )
          continue;
 
       consdata = SCIPconsGetData(cons);
@@ -3506,7 +3514,7 @@ SCIP_RETCODE removeConstraintsDueToNegCliques(
       cons = conss[c];
       assert(cons != NULL);
 
-      if( !SCIPconsIsActive(cons) )
+      if( !SCIPconsIsActive(cons) || SCIPconsIsModifiable(cons) )
          continue;
 
       /* prepare constraint by removing fixings and merge it */
@@ -3526,9 +3534,6 @@ SCIP_RETCODE removeConstraintsDueToNegCliques(
       assert(consdata->nvars >= 2);
       assert(consdata->nvars <= size);
       assert(consdata->presolved);
-
-      if( SCIPconsIsModifiable(cons) && consdata->nvars == 2 )
-         continue;
 
       if( c % 100 == 0 && SCIPisStopped(scip) )
          break;
