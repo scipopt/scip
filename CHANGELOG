@@ -25,6 +25,7 @@ Fixed bugs
 - maintain constraints in and, logicor, pseudoboolean, setppc, varbound, and xor constraint handlers and boundshift, redvub, and milp presolvers if aggregations and multiaggregations are disabled or rejected
 - remove invalid transformation of given dual bound during presolving in SCIPupdateLocalDualbound()
 - fixed recognizing node in Benders' cuts by using node number instead of node memory address
+- fixed that Benders' decomposition could report feasible instances as infeasible or unbounded when an auxiliary variable in the unbounded LP solution did not reach infinity
 - fixed determining if flower inequality separation is called for the first time at current node
 - fixed implicit deactivation of flower inequality separation after solve
 - handle constraint dependencies during IIS generation by postponing deletion of required constraints to ensure final irreducibility
