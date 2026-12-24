@@ -107,7 +107,7 @@
  *
  * \verbinclude output.log
  *
- * @version  10.1.1
+ * @version  10.1.2
  *
  * \image html scippy.png
  */
