@@ -43,7 +43,7 @@ SCIP_RETCODE SCIPprobdataCreate(
    int*                  demands,            /**< array containing the demands */
    SCIP_Real*            rints,              /**< internal radii of each ring */
    SCIP_Real*            rexts,              /**< external radii of each ring (assumed to be sorted) */
-   int                   nitems,             /**< number of items */
+   int                   ntypes,             /**< number of different types */
    SCIP_Real             width,              /**< width of each rectangle */
    SCIP_Real             height              /**< height of each rectangle */
    );

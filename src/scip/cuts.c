@@ -12102,7 +12102,7 @@ void prepareLiftingData(
    int*                  coverstatus,        /**< coverstatus for each variable in the cover. After calling this function
                                               *   variables in C^- will have the value -1, variables in C^+ the value 1,
                                               *   and all variables outside the cover keep the value 0. */
-   QUAD(SCIP_Real*       abar),              /**< pointer to store the reciprocal value of \bar{a} */
+   QUAD(SCIP_Real*       abar),              /**< pointer to store the reciprocal value of \f$\bar{a}\f$ */
    int*                  cplussize           /**< pointer to store the size of C^+ */
    )
 {
@@ -12208,8 +12208,8 @@ static
 SCIP_Real evaluateLiftingFunctionKnapsack(
    SCIP*                 scip,               /**< SCIP datastructure */
    QUAD(SCIP_Real        x),                 /**< value to evaluate the lifting function at */
-   QUAD(SCIP_Real        abar),              /**< the reciprocal value of \bar{a} */
-   SCIP_Real*            covervals,          /**< the running sum of S^-(*) values, stored as quad array */
+   QUAD(SCIP_Real        abar),              /**< the reciprocal value of \f$\bar{a}\f$ */
+   SCIP_Real*            covervals,          /**< the running sum of S^-(*) values */
    int                   coversize,          /**< the size of the cover */
    int                   cplussize,          /**< the size of C^+ */
    SCIP_Real*            scale               /**< pointer to update the scale to integrality when a fractional value is returned */

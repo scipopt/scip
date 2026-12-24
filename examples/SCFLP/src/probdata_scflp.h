@@ -46,8 +46,8 @@ SCIP_RETCODE SCIPprobdataCreate(
    SCIP_Real*            fixedcost,          /**< the fixed cost of opening a facility */
    int                   ncustomers,         /**< the number of customers */
    int                   nfacilities,        /**< the number of facilities */
-   int                   nsubproblems,       /**< the number of Benders' decomposition subproblems */
-   SCIP_Bool             usebenders,         /**< will Benders' decomposition be used to solve the problem */
+   int                   nscenarios,         /**< the number of Benders' decomposition scenarios */
+   SCIP_Bool             usebenders,         /**< whether Benders' decomposition is used */
    SCIP_Bool             quadcosts           /**< should the problem be formulated with quadratic costs */
    );
 
