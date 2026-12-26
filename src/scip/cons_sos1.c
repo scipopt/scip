@@ -2763,6 +2763,10 @@ SCIP_RETCODE tightenVarsBoundsSOS1(
          SCIP_VAR** origlinvars;
          SCIP_Real* origlinvals;
 
+         /* modifiable constraints may not be complete */
+         if ( SCIPconsIsModifiable(linearconss[c]) )
+            continue;
+
          /* get data of linear constraint */
          ntrafolinvars = SCIPgetNVarsLinear(scip, linearconss[c]);
          if ( ntrafolinvars < 1 )
@@ -8502,6 +8506,10 @@ SCIP_RETCODE checkLinearConssVarboundSOS1(
       int nvars;
 
       lincons = linconss[c];
+
+      /* modifiable constraints may not be complete */
+      if ( SCIPconsIsModifiable(lincons) )
+         continue;
 
       /* variable bound constraints only contain two variables */
       nvars = SCIPgetNVarsLinear(scip, lincons);
