@@ -6,6 +6,7 @@
 Fixed bugs
 ----------
 
+- do not tighten bounds or detect variable bounds from modifiable linear constraints in SOS1 constraint handler
 
 @section RN1011 SCIP 10.1.1
 ***************************
