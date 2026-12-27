@@ -43,6 +43,23 @@
 extern "C" {
 #endif
 
+/** change signature used to decide whether a cached matrix is still valid */
+struct SCIP_MatrixSignature
+{
+   int                   nvars;              /**< number of active variables */
+   int                   nconss;             /**< number of constraints */
+   int                   fixedvars;          /**< number of presolving fixings */
+   int                   aggrvars;           /**< number of presolving aggregations */
+   int                   chgvartypes;        /**< number of presolving variable type changes */
+   int                   chgbds;             /**< number of presolving bound changes */
+   int                   addholes;           /**< number of presolving hole additions */
+   int                   delconss;           /**< number of presolving constraint deletions */
+   int                   addconss;           /**< number of presolving constraint additions */
+   int                   upgdconss;          /**< number of presolving constraint upgrades */
+   int                   chgcoefs;           /**< number of presolving coefficient changes */
+   int                   chgsides;           /**< number of presolving side changes */
+};
+
 struct SCIP_MatrixValsExact
 {
    SCIP_RATIONAL**       lbexact;            /**< exact lower bound per variable */
@@ -53,8 +70,6 @@ struct SCIP_MatrixValsExact
    SCIP_RATIONAL**       rowmatvalexact;     /**< exact coefficients in column major format */
    SCIP_RATIONAL**       minacivityexact;    /**< exact min activity per row */
    SCIP_RATIONAL**       maxacivityexact;    /**< exact max activity per row */
-   int                   buffersize;         /**< necessary because rational buffer arrays need to be freed with a size */
-   int                   buffersizenconss;   /**< necessary because rational buffer arrays need to be freed with a size */
 };
 
 /** constraint matrix data structure in column and row major format */
@@ -85,6 +100,8 @@ struct SCIP_Matrix
 
    SCIP_Bool*            isrhsinfinite;      /**< is right hand side infinity */
    int                   nnonzs;             /**< sparsity counter */
+   int                   nnonzsalloc;        /**< allocated number of nonzero slots (upper bound for nnonzs) */
+   int                   nconssalloc;        /**< allocated number of constraint slots (constraints at matrix creation) */
    SCIP_Real*            minactivity;        /**< min activity per row */
    SCIP_Real*            maxactivity;        /**< max activity per row */
    int*                  minactivityneginf;  /**< min activity negative infinity counter */

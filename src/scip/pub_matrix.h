@@ -331,6 +331,38 @@ void SCIPmatrixFree(
    SCIP_MATRIX**         matrix              /**< constraint matrix object */
    );
 
+/** returns the cached constraint matrix of the transformed problem, building or rebuilding it if the
+ *  model changed since the last call
+ *
+ *  The cache is only reused while the SCIP instance is in stage \ref SCIP_STAGE_PRESOLVING. In any
+ *  other stage the matrix is always rebuilt, because model changes made outside presolving are not
+ *  reflected in the change signature the cache is keyed on. This keeps the function safe to call
+ *  from user plugins at any time.
+ *
+ *  @note The returned matrix is owned by the transformed problem; the caller must not free it, and
+ *        it may be invalidated by a subsequent model change.
+ */
+SCIP_EXPORT
+SCIP_RETCODE SCIPmatrixGetCached(
+   SCIP*                 scip,               /**< current SCIP instance */
+   SCIP_Bool             onlyifcomplete,     /**< should matrix creation be skipped if matrix will not be complete? */
+   SCIP_Bool*            initialized,        /**< was the initialization successful? */
+   SCIP_Bool*            complete,           /**< are all constraint represented within the matrix? */
+   SCIP_Bool*            infeasible,         /**< pointer to return whether problem was detected to be infeasible during matrix creation */
+   int*                  naddconss,          /**< pointer to count number of added (linear) constraints during matrix creation */
+   int*                  ndelconss,          /**< pointer to count number of deleted specialized linear constraints during matrix creation */
+   int*                  nchgcoefs,          /**< pointer to count number of changed coefficients during matrix creation */
+   int*                  nchgbds,            /**< pointer to count number of changed bounds during matrix creation */
+   int*                  nfixedvars,         /**< pointer to count number of fixed variables during matrix creation */
+   SCIP_MATRIX**         matrix              /**< pointer to store the cached constraint matrix */
+   );
+
+/** invalidates and frees the cached constraint matrix of the transformed problem */
+SCIP_EXPORT
+void SCIPmatrixInvalidate(
+   SCIP*                 scip                /**< current SCIP instance */
+   );
+
 /** print one row of the MIP matrix */
 SCIP_EXPORT
 void SCIPmatrixPrintRow(

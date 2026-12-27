@@ -4083,6 +4083,9 @@ SCIP_RETCODE scaleCons(
    consdata->cliquesadded = FALSE;
    consdata->implsadded = FALSE;
 
+   /* coefficients/sides rewritten in place; drop any cached matrix view */
+   SCIPmatrixInvalidate(scip);
+
    return SCIP_OKAY;
 }
 

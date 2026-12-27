@@ -49,6 +49,8 @@ Performance improvements
 - spend a smaller part of the LP iterations on strong branching as long as only few restarts have been performed
 - probing in presolving records per probing only the variables whose bounds changed instead of copying and comparing
   the bounds of all variables; same deductions, less work per probing
+- the constraint matrix computed by several presolvers is now stored on the transformed problem and reused across
+  presolvers, instead of being rebuilt from scratch by each presolver; it is rebuilt only when the model has changed
 - restrict probing to enforced and conflict constraints among marked constraints to avoid excessive propagation
 
 Interface changes
@@ -97,6 +99,9 @@ Interface changes
 - new method SCIPsyncstoreGetWinnerStatus() to get the terminal status of the winning concurrent solver
 - new method SCIPextractBendersIISMasterSolution() can be called to identify an irreducible master solution that achieves the same subproblem result, i.e. infeasible or feasible with the same objective.
 - new method SCIPgetProbvarBinary() and SCIPgetProbvarsBinary()	as interfaces to SCIPvarGetProbvarBinary()/SCIPvarsGetProbvarBinary()
+- added SCIPmatrixGetCached() to obtain the constraint matrix of the transformed problem, reusing a previously
+  built matrix if the model has not changed since the last call
+- added SCIPmatrixInvalidate() to invalidate and free the cached constraint matrix of the transformed problem
 - new methods SCIPsetConsIsRelaxConvex() and SCIPconsIsRelaxConvex() to set and query the isrelaxconvex flag of a constraint, respectively
 
 ### New parameters

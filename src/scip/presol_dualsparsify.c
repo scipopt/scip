@@ -1299,17 +1299,14 @@ SCIP_DECL_PRESOLEXEC(presolExecDualsparsify)
    *result = SCIP_DIDNOTFIND;
 
    matrix = NULL;
-   SCIP_CALL( SCIPmatrixCreate(scip, &matrix, TRUE, &initialized, &complete, &infeasible,
-         naddconss, ndelconss, nchgcoefs, nchgbds, nfixedvars) );
+   SCIP_CALL( SCIPmatrixGetCached(scip, TRUE, &initialized, &complete, &infeasible,
+         naddconss, ndelconss, nchgcoefs, nchgbds, nfixedvars, &matrix) );
 
    /* if infeasibility was detected during matrix creation or
     * matrix creation is incomplete, return here.
     */
    if( infeasible || !complete )
    {
-      if( initialized )
-         SCIPmatrixFree(scip, &matrix);
-
       if( infeasible )
          *result = SCIP_CUTOFF;
 
@@ -1727,8 +1724,6 @@ SCIP_DECL_PRESOLEXEC(presolExecDualsparsify)
    SCIPfreeBufferArray(scip, &ishashingcols);
    SCIPfreeBufferArray(scip, &perm);
    SCIPfreeBufferArray(scip, &scores);
-
-   SCIPmatrixFree(scip, &matrix);
 
    return SCIP_OKAY;
 }

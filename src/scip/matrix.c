@@ -58,6 +58,9 @@
 #include "scip/scip_prob.h"
 #include "scip/scip_var.h"
 #include "scip/struct_matrix.h"
+#include "scip/struct_prob.h"
+#include "scip/struct_scip.h"
+#include "scip/struct_stat.h"
 #include "scip/rational.h"
 #include <string.h>
 
@@ -856,36 +859,36 @@ SCIP_RETCODE SCIPmatrixCreate(
       return SCIP_OKAY;
 
    /* build the matrix structure */
-   SCIP_CALL( SCIPallocBuffer(scip, matrixptr) );
+   SCIP_CALL( SCIPallocBlockMemory(scip, matrixptr) );
    matrix = *matrixptr;
 
    /* copy vars array and set number of variables */
-   SCIP_CALL( SCIPduplicateBufferArray(scip, &matrix->vars, vars, nvars) );
+   SCIP_CALL( SCIPduplicateBlockMemoryArray(scip, &matrix->vars, vars, nvars) );
    matrix->ncols = nvars;
 
    matrix->nrows = 0;
    matrix->nnonzs = 0;
+   matrix->nnonzsalloc = nnonzstmp;
+   matrix->nconssalloc = nconss;
 
-   /* allocate memory */
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->colmatval, nnonzstmp) );
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->colmatind, nnonzstmp) );
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->colmatbeg, matrix->ncols) );
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->colmatcnt, matrix->ncols) );
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->lb, matrix->ncols) );
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->ub, matrix->ncols) );
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->nuplocks, matrix->ncols) );
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->ndownlocks, matrix->ncols) );
+   /* allocate memory from block memory: the matrix may be cached on the problem and is freed with a size */
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->colmatval, nnonzstmp) );
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->colmatind, nnonzstmp) );
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->colmatbeg, matrix->ncols) );
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->colmatcnt, matrix->ncols) );
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->lb, matrix->ncols) );
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->ub, matrix->ncols) );
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->nuplocks, matrix->ncols) );
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->ndownlocks, matrix->ncols) );
    if( SCIPisExact(scip) )
    {
-      SCIP_CALL( SCIPallocBuffer(scip, &matrix->matrixvalsexact) );
-      SCIP_CALL( SCIPrationalCreateBufferArray(SCIPbuffer(scip), &matrix->matrixvalsexact->colmatvalexact, nnonzstmp) );
-      SCIP_CALL( SCIPrationalCreateBufferArray(SCIPbuffer(scip), &matrix->matrixvalsexact->rowmatvalexact, nnonzstmp) );
-      SCIP_CALL( SCIPrationalCreateBufferArray(SCIPbuffer(scip), &matrix->matrixvalsexact->lhsexact, nconss) );
-      SCIP_CALL( SCIPrationalCreateBufferArray(SCIPbuffer(scip), &matrix->matrixvalsexact->rhsexact, nconss) );
-      SCIP_CALL( SCIPallocBufferArray(scip, &matrix->matrixvalsexact->lbexact, matrix->ncols) );
-      SCIP_CALL( SCIPallocBufferArray(scip, &matrix->matrixvalsexact->ubexact, matrix->ncols) );
-      matrix->matrixvalsexact->buffersize = nnonzstmp;
-      matrix->matrixvalsexact->buffersizenconss = nconss;
+      SCIP_CALL( SCIPallocBlockMemory(scip, &matrix->matrixvalsexact) );
+      SCIP_CALL( SCIPrationalCreateBlockArray(SCIPblkmem(scip), &matrix->matrixvalsexact->colmatvalexact, nnonzstmp) );
+      SCIP_CALL( SCIPrationalCreateBlockArray(SCIPblkmem(scip), &matrix->matrixvalsexact->rowmatvalexact, nnonzstmp) );
+      SCIP_CALL( SCIPrationalCreateBlockArray(SCIPblkmem(scip), &matrix->matrixvalsexact->lhsexact, nconss) );
+      SCIP_CALL( SCIPrationalCreateBlockArray(SCIPblkmem(scip), &matrix->matrixvalsexact->rhsexact, nconss) );
+      SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->matrixvalsexact->lbexact, matrix->ncols) );
+      SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->matrixvalsexact->ubexact, matrix->ncols) );
    }
 
    BMSclearMemoryArray(matrix->nuplocks, matrix->ncols);
@@ -907,21 +910,21 @@ SCIP_RETCODE SCIPmatrixCreate(
       }
    }
 
-   /* allocate memory */
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->rowmatval, nnonzstmp) );
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->rowmatind, nnonzstmp) );
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->rowmatbeg, nconss) );
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->rowmatcnt, nconss) );
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->lhs, nconss) );
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->rhs, nconss) );
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->cons, nconss) );
-   SCIP_CALL( SCIPallocClearMemoryArray(scip, &matrix->isrhsinfinite, nconss) );
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->minactivity, nconss) );
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->maxactivity, nconss) );
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->minactivityneginf, nconss) );
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->minactivityposinf, nconss) );
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->maxactivityneginf, nconss) );
-   SCIP_CALL( SCIPallocBufferArray(scip, &matrix->maxactivityposinf, nconss) );
+   /* allocate memory from block memory: the matrix may be cached on the problem and is freed with a size */
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->rowmatval, nnonzstmp) );
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->rowmatind, nnonzstmp) );
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->rowmatbeg, nconss) );
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->rowmatcnt, nconss) );
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->lhs, nconss) );
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->rhs, nconss) );
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->cons, nconss) );
+   SCIP_CALL( SCIPallocClearBlockMemoryArray(scip, &matrix->isrhsinfinite, nconss) );
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->minactivity, nconss) );
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->maxactivity, nconss) );
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->minactivityneginf, nconss) );
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->minactivityposinf, nconss) );
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->maxactivityneginf, nconss) );
+   SCIP_CALL( SCIPallocBlockMemoryArray(scip, &matrix->maxactivityposinf, nconss) );
 
    cnt = 0;
 
@@ -1298,46 +1301,46 @@ SCIP_RETCODE SCIPmatrixCreate(
    }
    else
    {
-      SCIPfreeBufferArray(scip, &matrix->maxactivityposinf);
-      SCIPfreeBufferArray(scip, &matrix->maxactivityneginf);
-      SCIPfreeBufferArray(scip, &matrix->minactivityposinf);
-      SCIPfreeBufferArray(scip, &matrix->minactivityneginf);
-      SCIPfreeBufferArray(scip, &matrix->maxactivity);
-      SCIPfreeBufferArray(scip, &matrix->minactivity);
+      SCIPfreeBlockMemoryArray(scip, &matrix->maxactivityposinf, matrix->nconssalloc);
+      SCIPfreeBlockMemoryArray(scip, &matrix->maxactivityneginf, matrix->nconssalloc);
+      SCIPfreeBlockMemoryArray(scip, &matrix->minactivityposinf, matrix->nconssalloc);
+      SCIPfreeBlockMemoryArray(scip, &matrix->minactivityneginf, matrix->nconssalloc);
+      SCIPfreeBlockMemoryArray(scip, &matrix->maxactivity, matrix->nconssalloc);
+      SCIPfreeBlockMemoryArray(scip, &matrix->minactivity, matrix->nconssalloc);
 
-      SCIPfreeMemoryArray(scip, &matrix->isrhsinfinite);
-      SCIPfreeBufferArray(scip, &matrix->cons);
+      SCIPfreeBlockMemoryArray(scip, &matrix->isrhsinfinite, matrix->nconssalloc);
+      SCIPfreeBlockMemoryArray(scip, &matrix->cons, matrix->nconssalloc);
 
-      SCIPfreeBufferArray(scip, &matrix->rhs);
-      SCIPfreeBufferArray(scip, &matrix->lhs);
-      SCIPfreeBufferArray(scip, &matrix->rowmatcnt);
-      SCIPfreeBufferArray(scip, &matrix->rowmatbeg);
-      SCIPfreeBufferArray(scip, &matrix->rowmatind);
-      SCIPfreeBufferArray(scip, &matrix->rowmatval);
+      SCIPfreeBlockMemoryArray(scip, &matrix->rhs, matrix->nconssalloc);
+      SCIPfreeBlockMemoryArray(scip, &matrix->lhs, matrix->nconssalloc);
+      SCIPfreeBlockMemoryArray(scip, &matrix->rowmatcnt, matrix->nconssalloc);
+      SCIPfreeBlockMemoryArray(scip, &matrix->rowmatbeg, matrix->nconssalloc);
+      SCIPfreeBlockMemoryArray(scip, &matrix->rowmatind, matrix->nnonzsalloc);
+      SCIPfreeBlockMemoryArray(scip, &matrix->rowmatval, matrix->nnonzsalloc);
 
-      SCIPfreeBufferArray(scip, &matrix->ndownlocks);
-      SCIPfreeBufferArray(scip, &matrix->nuplocks);
+      SCIPfreeBlockMemoryArray(scip, &matrix->ndownlocks, matrix->ncols);
+      SCIPfreeBlockMemoryArray(scip, &matrix->nuplocks, matrix->ncols);
 
       if( SCIPisExact(scip) )
       {
-         SCIPfreeBufferArray(scip, &matrix->matrixvalsexact->ubexact);
-         SCIPfreeBufferArray(scip, &matrix->matrixvalsexact->lbexact);
-         SCIPrationalFreeBufferArray(SCIPbuffer(scip), &matrix->matrixvalsexact->rhsexact, nconss);
-         SCIPrationalFreeBufferArray(SCIPbuffer(scip), &matrix->matrixvalsexact->lhsexact, nconss);
-         SCIPrationalFreeBufferArray(SCIPbuffer(scip), &matrix->matrixvalsexact->rowmatvalexact, nnonzstmp);
-         SCIPrationalFreeBufferArray(SCIPbuffer(scip), &matrix->matrixvalsexact->colmatvalexact, nnonzstmp);
-         SCIPfreeBuffer(scip, &matrix->matrixvalsexact);
+         SCIPfreeBlockMemoryArray(scip, &matrix->matrixvalsexact->ubexact, matrix->ncols);
+         SCIPfreeBlockMemoryArray(scip, &matrix->matrixvalsexact->lbexact, matrix->ncols);
+         SCIPrationalFreeBlockArray(SCIPblkmem(scip), &matrix->matrixvalsexact->rhsexact, matrix->nconssalloc);
+         SCIPrationalFreeBlockArray(SCIPblkmem(scip), &matrix->matrixvalsexact->lhsexact, matrix->nconssalloc);
+         SCIPrationalFreeBlockArray(SCIPblkmem(scip), &matrix->matrixvalsexact->rowmatvalexact, matrix->nnonzsalloc);
+         SCIPrationalFreeBlockArray(SCIPblkmem(scip), &matrix->matrixvalsexact->colmatvalexact, matrix->nnonzsalloc);
+         SCIPfreeBlockMemory(scip, &matrix->matrixvalsexact);
       }
 
-      SCIPfreeBufferArray(scip, &matrix->ub);
-      SCIPfreeBufferArray(scip, &matrix->lb);
-      SCIPfreeBufferArray(scip, &matrix->colmatcnt);
-      SCIPfreeBufferArray(scip, &matrix->colmatbeg);
-      SCIPfreeBufferArray(scip, &matrix->colmatind);
-      SCIPfreeBufferArray(scip, &matrix->colmatval);
-      SCIPfreeBufferArrayNull(scip, &matrix->vars);
+      SCIPfreeBlockMemoryArray(scip, &matrix->ub, matrix->ncols);
+      SCIPfreeBlockMemoryArray(scip, &matrix->lb, matrix->ncols);
+      SCIPfreeBlockMemoryArray(scip, &matrix->colmatcnt, matrix->ncols);
+      SCIPfreeBlockMemoryArray(scip, &matrix->colmatbeg, matrix->ncols);
+      SCIPfreeBlockMemoryArray(scip, &matrix->colmatind, matrix->nnonzsalloc);
+      SCIPfreeBlockMemoryArray(scip, &matrix->colmatval, matrix->nnonzsalloc);
+      SCIPfreeBlockMemoryArrayNull(scip, &matrix->vars, matrix->ncols);
 
-      SCIPfreeBuffer(scip, matrixptr);
+      SCIPfreeBlockMemory(scip, matrixptr);
    }
 
    return SCIP_OKAY;
@@ -1371,54 +1374,215 @@ void SCIPmatrixFree(
       assert((*matrix)->lhs != NULL);
       assert((*matrix)->rhs != NULL);
 
-      SCIPfreeBufferArray(scip, &((*matrix)->maxactivityposinf));
-      SCIPfreeBufferArray(scip, &((*matrix)->maxactivityneginf));
-      SCIPfreeBufferArray(scip, &((*matrix)->minactivityposinf));
-      SCIPfreeBufferArray(scip, &((*matrix)->minactivityneginf));
-      SCIPfreeBufferArray(scip, &((*matrix)->maxactivity));
-      SCIPfreeBufferArray(scip, &((*matrix)->minactivity));
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->maxactivityposinf), (*matrix)->nconssalloc);
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->maxactivityneginf), (*matrix)->nconssalloc);
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->minactivityposinf), (*matrix)->nconssalloc);
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->minactivityneginf), (*matrix)->nconssalloc);
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->maxactivity), (*matrix)->nconssalloc);
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->minactivity), (*matrix)->nconssalloc);
 
-      SCIPfreeMemoryArray(scip, &((*matrix)->isrhsinfinite));
-      SCIPfreeBufferArray(scip, &((*matrix)->cons));
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->isrhsinfinite), (*matrix)->nconssalloc);
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->cons), (*matrix)->nconssalloc);
 
-      SCIPfreeBufferArray(scip, &((*matrix)->rhs));
-      SCIPfreeBufferArray(scip, &((*matrix)->lhs));
-      SCIPfreeBufferArray(scip, &((*matrix)->rowmatcnt));
-      SCIPfreeBufferArray(scip, &((*matrix)->rowmatbeg));
-      SCIPfreeBufferArray(scip, &((*matrix)->rowmatind));
-      SCIPfreeBufferArray(scip, &((*matrix)->rowmatval));
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->rhs), (*matrix)->nconssalloc);
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->lhs), (*matrix)->nconssalloc);
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->rowmatcnt), (*matrix)->nconssalloc);
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->rowmatbeg), (*matrix)->nconssalloc);
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->rowmatind), (*matrix)->nnonzsalloc);
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->rowmatval), (*matrix)->nnonzsalloc);
 
-      SCIPfreeBufferArray(scip, &((*matrix)->ndownlocks));
-      SCIPfreeBufferArray(scip, &((*matrix)->nuplocks));
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->ndownlocks), (*matrix)->ncols);
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->nuplocks), (*matrix)->ncols);
 
       if( SCIPisExact(scip) )
       {
          assert((*matrix)->matrixvalsexact != NULL);
-         SCIPfreeBufferArray(scip, &(*matrix)->matrixvalsexact->ubexact);
-         SCIPfreeBufferArray(scip, &(*matrix)->matrixvalsexact->lbexact);
-         SCIPrationalFreeBufferArray(SCIPbuffer(scip), &(*matrix)->matrixvalsexact->rhsexact, (*matrix)->matrixvalsexact->buffersizenconss);
-         SCIPrationalFreeBufferArray(SCIPbuffer(scip), &(*matrix)->matrixvalsexact->lhsexact, (*matrix)->matrixvalsexact->buffersizenconss);
+         SCIPfreeBlockMemoryArray(scip, &(*matrix)->matrixvalsexact->ubexact, (*matrix)->ncols);
+         SCIPfreeBlockMemoryArray(scip, &(*matrix)->matrixvalsexact->lbexact, (*matrix)->ncols);
+         SCIPrationalFreeBlockArray(SCIPblkmem(scip), &(*matrix)->matrixvalsexact->rhsexact, (*matrix)->nconssalloc);
+         SCIPrationalFreeBlockArray(SCIPblkmem(scip), &(*matrix)->matrixvalsexact->lhsexact, (*matrix)->nconssalloc);
 
-         SCIPrationalFreeBufferArray(SCIPbuffer(scip), &(*matrix)->matrixvalsexact->rowmatvalexact, (*matrix)->matrixvalsexact->buffersize);
-         SCIPrationalFreeBufferArray(SCIPbuffer(scip), &(*matrix)->matrixvalsexact->colmatvalexact, (*matrix)->matrixvalsexact->buffersize);
-         SCIPfreeBuffer(scip, &(*matrix)->matrixvalsexact);
+         SCIPrationalFreeBlockArray(SCIPblkmem(scip), &(*matrix)->matrixvalsexact->rowmatvalexact, (*matrix)->nnonzsalloc);
+         SCIPrationalFreeBlockArray(SCIPblkmem(scip), &(*matrix)->matrixvalsexact->colmatvalexact, (*matrix)->nnonzsalloc);
+         SCIPfreeBlockMemory(scip, &(*matrix)->matrixvalsexact);
       }
 
-      SCIPfreeBufferArray(scip, &((*matrix)->ub));
-      SCIPfreeBufferArray(scip, &((*matrix)->lb));
-      SCIPfreeBufferArray(scip, &((*matrix)->colmatcnt));
-      SCIPfreeBufferArray(scip, &((*matrix)->colmatbeg));
-      SCIPfreeBufferArray(scip, &((*matrix)->colmatind));
-      SCIPfreeBufferArray(scip, &((*matrix)->colmatval));
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->ub), (*matrix)->ncols);
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->lb), (*matrix)->ncols);
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->colmatcnt), (*matrix)->ncols);
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->colmatbeg), (*matrix)->ncols);
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->colmatind), (*matrix)->nnonzsalloc);
+      SCIPfreeBlockMemoryArray(scip, &((*matrix)->colmatval), (*matrix)->nnonzsalloc);
+
+      SCIPfreeBlockMemoryArrayNull(scip, &((*matrix)->vars), (*matrix)->ncols);
 
       (*matrix)->nrows = 0;
       (*matrix)->ncols = 0;
       (*matrix)->nnonzs = 0;
+      (*matrix)->nnonzsalloc = 0;
+      (*matrix)->nconssalloc = 0;
 
-      SCIPfreeBufferArrayNull(scip, &((*matrix)->vars));
-
-      SCIPfreeBuffer(scip, matrix);
+      SCIPfreeBlockMemory(scip, matrix);
    }
+}
+
+/*
+ * matrix cache
+ */
+
+/** captures the current model-change signature of the transformed problem */
+static
+void getMatrixSignature(
+   SCIP*                 scip,               /**< current SCIP instance */
+   SCIP_MATRIXSIGNATURE* sig                 /**< pointer to store the signature */
+   )
+{
+   SCIP_STAT* stat;
+
+   assert(scip != NULL);
+   assert(sig != NULL);
+
+   stat = scip->stat;
+
+   sig->nvars = SCIPgetNVars(scip);
+   sig->nconss = SCIPgetNConss(scip);
+   sig->fixedvars = stat->npresolfixedvars;
+   sig->aggrvars = stat->npresolaggrvars;
+   sig->chgvartypes = stat->npresolchgvartypes;
+   sig->chgbds = stat->npresolchgbds;
+   sig->addholes = stat->npresoladdholes;
+   sig->delconss = stat->npresoldelconss;
+   sig->addconss = stat->npresoladdconss;
+   sig->upgdconss = stat->npresolupgdconss;
+   sig->chgcoefs = stat->npresolchgcoefs;
+   sig->chgsides = stat->npresolchgsides;
+}
+
+/** returns whether two matrix signatures are equal */
+static
+SCIP_Bool matrixSignatureEqual(
+   const SCIP_MATRIXSIGNATURE* sig1,         /**< first signature */
+   const SCIP_MATRIXSIGNATURE* sig2          /**< second signature */
+   )
+{
+   return sig1->nvars == sig2->nvars
+      && sig1->nconss == sig2->nconss
+      && sig1->fixedvars == sig2->fixedvars
+      && sig1->aggrvars == sig2->aggrvars
+      && sig1->chgvartypes == sig2->chgvartypes
+      && sig1->chgbds == sig2->chgbds
+      && sig1->addholes == sig2->addholes
+      && sig1->delconss == sig2->delconss
+      && sig1->addconss == sig2->addconss
+      && sig1->upgdconss == sig2->upgdconss
+      && sig1->chgcoefs == sig2->chgcoefs
+      && sig1->chgsides == sig2->chgsides;
+}
+
+/** invalidates and frees the cached constraint matrix of the transformed problem */
+void SCIPmatrixInvalidate(
+   SCIP*                 scip                /**< current SCIP instance */
+   )
+{
+   SCIP_PROB* prob;
+
+   assert(scip != NULL);
+
+   prob = scip->transprob;
+   if( prob == NULL )
+      return;
+
+   if( prob->matrix != NULL )
+   {
+      SCIPmatrixFree(scip, &prob->matrix);
+      prob->matrix = NULL;
+   }
+   SCIPfreeBlockMemoryNull(scip, &prob->matrixsig);
+   prob->matrixvalid = FALSE;
+}
+
+/** returns the cached constraint matrix of the transformed problem, building or rebuilding it if the model changed */
+SCIP_RETCODE SCIPmatrixGetCached(
+   SCIP*                 scip,               /**< current SCIP instance */
+   SCIP_Bool             onlyifcomplete,     /**< should matrix creation be skipped if matrix will not be complete? */
+   SCIP_Bool*            initialized,        /**< was the initialization successful? */
+   SCIP_Bool*            complete,           /**< are all constraint represented within the matrix? */
+   SCIP_Bool*            infeasible,         /**< pointer to return whether problem was detected to be infeasible during matrix creation */
+   int*                  naddconss,          /**< pointer to count number of added (linear) constraints during matrix creation */
+   int*                  ndelconss,          /**< pointer to count number of deleted specialized linear constraints during matrix creation */
+   int*                  nchgcoefs,          /**< pointer to count number of changed coefficients during matrix creation */
+   int*                  nchgbds,            /**< pointer to count number of changed bounds during matrix creation */
+   int*                  nfixedvars,         /**< pointer to count number of fixed variables during matrix creation */
+   SCIP_MATRIX**         matrix              /**< pointer to store the cached constraint matrix */
+   )
+{
+   SCIP_PROB* prob;
+   SCIP_MATRIXSIGNATURE sig;
+
+   assert(scip != NULL);
+   assert(initialized != NULL);
+   assert(complete != NULL);
+   assert(infeasible != NULL);
+   assert(matrix != NULL);
+
+   *matrix = NULL;
+
+   prob = scip->transprob;
+   if( prob == NULL )
+      return SCIP_OKAY;
+
+   getMatrixSignature(scip, &sig);
+
+   /* The change signature only reflects changes reported through the presolve counters, which are
+    * maintained exclusively by the presolve loop. Outside presolving (e.g. a plugin calling this
+    * during the solve) global bound / constraint / coefficient changes are not tracked, so a cached
+    * matrix must not be reused there; rebuild a fresh matrix instead.
+    */
+   if( SCIPgetStage(scip) == SCIP_STAGE_PRESOLVING
+      && prob->matrix != NULL && prob->matrixvalid && prob->matrixsig != NULL
+      && matrixSignatureEqual(prob->matrixsig, &sig)
+      && (!onlyifcomplete || prob->matrixcomplete) )
+   {
+      *initialized = TRUE;
+      *complete = prob->matrixcomplete;
+      *infeasible = FALSE;
+      *matrix = prob->matrix;
+      return SCIP_OKAY;
+   }
+
+   /* otherwise drop the stale matrix and rebuild it */
+   SCIPmatrixInvalidate(scip);
+
+   SCIP_CALL( SCIPmatrixCreate(scip, &prob->matrix, onlyifcomplete, initialized, complete, infeasible,
+         naddconss, ndelconss, nchgcoefs, nchgbds, nfixedvars) );
+
+   if( *infeasible )
+   {
+      SCIPmatrixInvalidate(scip);
+      return SCIP_OKAY;
+   }
+
+   if( !(*initialized) )
+   {
+      assert(prob->matrix == NULL);
+      return SCIP_OKAY;
+   }
+
+   assert(prob->matrix != NULL);
+
+   /* capture the signature *after* creation, since creation itself can change the model */
+   getMatrixSignature(scip, &sig);
+   if( prob->matrixsig == NULL )
+   {
+      SCIP_CALL( SCIPallocBlockMemory(scip, &prob->matrixsig) );
+   }
+   *prob->matrixsig = sig;
+   prob->matrixcomplete = *complete;
+   prob->matrixvalid = TRUE;
+
+   *matrix = prob->matrix;
+
+   return SCIP_OKAY;
 }
 
 /** print one row of the matrix */
@@ -1498,6 +1662,10 @@ void SCIPmatrixRemoveColumnBounds(
 
    matrix->lb[col] = -SCIPinfinity(scip);
    matrix->ub[col] = SCIPinfinity(scip);
+
+   /* the matrix was modified in place; do not let it be reused as a cached view */
+   if( scip->transprob != NULL && scip->transprob->matrix == matrix )
+      scip->transprob->matrixvalid = FALSE;
 }
 
 /** detect parallel rows of matrix. rhs/lhs are ignored. */
