@@ -53,6 +53,11 @@ Performance improvements
   presolvers, instead of being rebuilt from scratch by each presolver; it is rebuilt only when the model has changed
 - restrict probing to enforced and conflict constraints among marked constraints to avoid excessive propagation
 
+Fixed bugs
+----------
+
+- fixed loss of explicit upper bounds when a later MPS bound record changes a binary variable to integer
+
 Interface changes
 -----------------
 
