@@ -750,28 +750,34 @@ set_target_properties(libscip PROPERTIES
    )
 
 # SCIP executable.
-add_executable(scip-executable main.c)
-target_link_libraries(scip-executable PUBLIC libscip)
-set_target_properties(scip-executable PROPERTIES
-   OUTPUT_NAME scip
-   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
-   INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}"
-   INSTALL_RPATH_USE_LINK_PATH TRUE
-   )
-add_dependencies(scip-executable scip_update_githash)
+if(BUILD_CLI)
+   add_executable(scip-executable main.c)
+   target_link_libraries(scip-executable PUBLIC libscip)
+   set_target_properties(scip-executable PROPERTIES
+      OUTPUT_NAME scip
+      RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
+      INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/${CMAKE_INSTALL_LIBDIR}"
+      INSTALL_RPATH_USE_LINK_PATH TRUE
+      )
+   add_dependencies(scip-executable scip_update_githash)
+endif()
 
 # Create aliases internally in case SCIP is included via `add_subdirectory`.
 add_library(SCIP::SCIP ALIAS libscip)
 add_library(SCIP::libscip ALIAS libscip)
 add_library(SCIP::public_dependencies ALIAS public_dependencies)
 add_library(SCIP::private_dependencies ALIAS private_dependencies)
-add_executable(SCIP::scip-executable ALIAS scip-executable)
+if(BUILD_CLI)
+   add_executable(SCIP::scip-executable ALIAS scip-executable)
+endif()
 
 # Add sanitizers
 if(SANITIZE)
    find_package(Sanitizers)
    add_sanitizers(libscip)
-   add_sanitizers(scip-executable)
+   if(BUILD_CLI)
+      add_sanitizers(scip-executable)
+   endif()
 endif(SANITIZE)
 
 # Install public header files.
@@ -1417,7 +1423,11 @@ install(FILES
    )
 
 # Install targets, and record them in scip-targets export set.
-install(TARGETS scip-executable libscip public_dependencies private_dependencies lpi_dependencies lpiexact_dependencies
+set(SCIP_INSTALL_TARGETS libscip public_dependencies private_dependencies lpi_dependencies lpiexact_dependencies)
+if(BUILD_CLI)
+   list(APPEND SCIP_INSTALL_TARGETS scip-executable)
+endif()
+install(TARGETS ${SCIP_INSTALL_TARGETS}
    EXPORT scip-targets
    LIBRARY DESTINATION "${CMAKE_INSTALL_LIBDIR}"
    ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
@@ -1427,10 +1437,12 @@ install(TARGETS scip-executable libscip public_dependencies private_dependencies
 
 # Install the debug program database files.
 if(MSVC)
-   install(FILES "$<TARGET_PDB_FILE:scip-executable>"
-      DESTINATION "${CMAKE_INSTALL_BINDIR}"
-      OPTIONAL
-      )
+   if(BUILD_CLI)
+      install(FILES "$<TARGET_PDB_FILE:scip-executable>"
+         DESTINATION "${CMAKE_INSTALL_BINDIR}"
+         OPTIONAL
+         )
+   endif()
    if(BUILD_SHARED_LIBS)
       install(FILES "$<TARGET_PDB_FILE:libscip>"
          DESTINATION "${CMAKE_INSTALL_BINDIR}"
@@ -1448,5 +1460,7 @@ generate_export_header(libscip
 
 # `scip` target for the executable.
 add_custom_target(scip)
-add_dependencies(scip scip-executable)
+if(BUILD_CLI)
+   add_dependencies(scip scip-executable)
+endif()
 

@@ -104,6 +104,9 @@ include(CPack)
 
 option(BUILD_PACKAGE "are we building a package" OFF)
 
+# Whether to build the SCIP executable (in addition to libscip).
+option(BUILD_CLI "should the SCIP executable be built" ON)
+
 # Whether to build shared libraries.
 option(BUILD_SHARED_LIBS "Whether to build shared libraries" ON)
 # For compatibility with the Makefile build system, the SHARED option exists.
@@ -1332,6 +1335,9 @@ endif()
 add_subdirectory(src)
 
 include(CTest)
+if(BUILD_TESTING AND NOT BUILD_CLI)
+   message(FATAL_ERROR "BUILD_CLI=OFF cannot be combined with BUILD_TESTING=ON, because the tests require the SCIP executable. Set BUILD_TESTING=OFF to build only the SCIP library.")
+endif()
 if(BUILD_TESTING)
     #
     # add SCIP tests
@@ -1543,6 +1549,7 @@ endfunction()
 
 message(STATUS "Writing file with modified options to ${CMAKE_BINARY_DIR}/cmake.log.")
 log_option(AMPL ON "")
+log_option(BUILD_CLI ON "")
 log_option(BUILD_SHARED_LIBS ON "")
 log_option(CHECKNAME AUTO "")
 log_option(CHECKSTAGE AUTO "")
