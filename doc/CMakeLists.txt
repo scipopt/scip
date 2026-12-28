@@ -14,7 +14,9 @@ find_program(BASH bash)
 find_program(DOXYGEN doxygen)
 
 
-if(NOT (PYTHON AND BASH AND DOXYGEN))
+if(NOT BUILD_CLI)
+    message(WARNING "Documentation generation requires the SCIP executable, which is disabled (BUILD_CLI=OFF)")
+elseif(NOT (PYTHON AND BASH AND DOXYGEN))
     message(WARNING "Could not find all of doxygen, python3, and bash in system path, which are required for generation of documentation")
 else()
 
