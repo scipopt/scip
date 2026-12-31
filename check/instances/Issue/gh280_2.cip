@@ -1,0 +1,10 @@
+STATISTICS
+ Problem name : probfix
+OBJECTIVE
+ Sense : minimize
+VARIABLES
+ [binary] <b>: obj=1, original bounds=[0,1]
+ [continuous] <y>: obj=0, original bounds=[0,1000]
+CONSTRAINTS
+ [nonlinear] <c>: 4*<y>-4*(39^0.5)*abs(2*<b>-1) == 0;
+END

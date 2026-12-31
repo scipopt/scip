@@ -6,6 +6,7 @@
 Fixed bugs
 ----------
 
+- fix or aggregate continuous variables because of equal bounds only if the bounds coincide and are not just epsilon-close
 
 @section RN1011 SCIP 10.1.1
 ***************************

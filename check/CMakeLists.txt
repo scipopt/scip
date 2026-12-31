@@ -586,6 +586,11 @@ set(pairs_Issue
     "instances/Issue/gh250.cip\;0.0\;default"
     "instances/Issue/gh253.cip\;0.0\;default"
     "instances/Issue/gh267.cip\;1.0\;default"
+    "instances/Issue/gh280_1.cip\;1.0\;default"
+    "instances/Issue/gh280_2.cip\;0.0\;default"
+    "instances/Issue/gh349_1.cip\;1.0\;default"
+    "instances/Issue/gh349_2.cip\;1.0\;default"
+    "instances/Issue/gh349_3.cip\;1.0\;default"
     "instances/Issue/s17.cip\;-4\;donotaggr"
 )
 

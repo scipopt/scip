@@ -1562,7 +1562,8 @@ SCIP_DECL_PRESOLEXEC(presolExecTworowbnd)
       assert(!SCIPvarIsNonimpliedIntegral(var)
             || (SCIPisEQ(scip, newlbs[i], SCIPceil(scip, newlbs[i])) && SCIPisEQ(scip, newubs[i], SCIPfloor(scip, newubs[i]))));
 
-      if( SCIPisEQ(scip, newlbs[i], newubs[i]) )
+      /* bounds that are only epsilon-close do not determine the value */
+      if( newlbs[i] >= newubs[i] )
       {
          SCIP_CALL( SCIPfixVar(scip, var, newlbs[i], &infeasible, &fixed) );
 

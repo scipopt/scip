@@ -6242,14 +6242,14 @@ SCIP_RETCODE varUpdateAggregationBounds(
       SCIPvarAdjustLb(var, set, &varlb);
       SCIPvarAdjustUb(var, set, &varub);
 
-      /* check the new bounds */
+      /* check the new bounds; bounds that are only epsilon-close do not determine the value */
       if( SCIPsetIsGT(set, varlb, varub) )
       {
          /* the aggregation is infeasible */
          *infeasible = TRUE;
          return SCIP_OKAY;
       }
-      else if( SCIPsetIsEQ(set, varlb, varub) )
+      else if( varlb >= varub )
       {
          /* the aggregated variable is fixed -> fix both variables */
          SCIP_CALL( SCIPvarFix(var, blkmem, set, stat, transprob, origprob, primal, tree, reopt, lp, branchcand,
@@ -6307,14 +6307,14 @@ SCIP_RETCODE varUpdateAggregationBounds(
       SCIPvarAdjustLb(aggvar, set, &aggvarlb);
       SCIPvarAdjustUb(aggvar, set, &aggvarub);
 
-      /* check the new bounds */
+      /* check the new bounds; bounds that are only epsilon-close do not determine the value */
       if( SCIPsetIsGT(set, aggvarlb, aggvarub) )
       {
          /* the aggregation is infeasible */
          *infeasible = TRUE;
          return SCIP_OKAY;
       }
-      else if( SCIPsetIsEQ(set, aggvarlb, aggvarub) )
+      else if( aggvarlb >= aggvarub )
       {
          /* the aggregation variable is fixed -> fix both variables */
          SCIP_CALL( SCIPvarFix(aggvar, blkmem, set, stat, transprob, origprob, primal, tree, reopt, lp, branchcand,

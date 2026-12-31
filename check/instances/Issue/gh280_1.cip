@@ -1,0 +1,12 @@
+STATISTICS
+ Problem name : githubissue280_1
+OBJECTIVE
+ Sense : minimize
+VARIABLES
+ [binary] <b>: obj=0, original bounds=[0,1]
+ [continuous] <h>: obj=1, original bounds=[0,1001]
+ [continuous] <y>: obj=0, original bounds=[0.000976561524358165,0.977539061551415]
+CONSTRAINTS
+ [nonlinear] <source>: ((0.001+0.999*<b>))^(-1)-<h> == 0;
+ [nonlinear] <link>: 1024*<y>-((0.001+0.999*<b>))^(-1) == 0;
+END
