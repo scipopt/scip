@@ -167,8 +167,8 @@ SCIP_DECL_PRESOLEXEC(presolExecTrivial)
             return SCIP_OKAY;
          }
 
-         /* fix variables with equal bounds */
-         if( SCIPisEQ(scip, lb, ub) )
+         /* fix variables with equal bounds; bounds that are only epsilon-close do not determine the value */
+         if( lb >= ub )
          {
             SCIP_Real fixval;
 

@@ -1,0 +1,12 @@
+STATISTICS
+  Problem name     : githubissue349_1
+OBJECTIVE
+  Sense            : minimize
+VARIABLES
+  [continuous] <x>: obj=1, original bounds=[0,1.5]
+  [continuous] <y>: obj=0, original bounds=[0,0.0001]
+  [continuous] <z>: obj=1, original bounds=[0,1]
+CONSTRAINTS
+  [linear] <c1>: <y> -100000<z> == 0;
+  [linear] <c2>: <x> +10000<y> >= 2;
+END

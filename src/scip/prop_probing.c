@@ -1405,8 +1405,8 @@ SCIP_RETCODE SCIPanalyzeDeductionsProbing(
       newub = MAX(leftpropubs[j], rightpropubs[j]);
       varisinteger = SCIPvarIsIntegral(var);
 
-      /* check for fixed variables */
-      if( SCIPisEQ(scip, newlb, newub) )
+      /* check for fixed variables; bounds that are only epsilon-close do not determine the value */
+      if( newlb >= newub )
       {
          SCIP_Real fixval;
          SCIP_Bool fixed;
@@ -1526,9 +1526,8 @@ SCIP_RETCODE SCIPanalyzeDeductionsProbing(
       if( var == probingvar )
          continue;
 
-      /* check for aggregations and implications */
-      if( fixedleft && fixedright &&
-          SCIPisEQ(scip, leftproplbs[j], leftpropubs[j]) && SCIPisEQ(scip, rightproplbs[j], rightpropubs[j]) )
+      /* check for aggregations and implications; bounds that are only epsilon-close do not determine the value */
+      if( fixedleft && fixedright && leftproplbs[j] >= leftpropubs[j] && rightproplbs[j] >= rightpropubs[j] )
       {
          /* var is fixed whenever probingvar is fixed, i.e.,
           *   var = leftproplbs[j] + (rightproplbs[j] - leftproplbs[j]) / (rightlb - leftub) * (probingvar - leftub)

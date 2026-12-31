@@ -7800,7 +7800,9 @@ SCIP_RETCODE fixVariables(
       {
          lb = SCIPvarGetLbGlobal(var);
          ub = SCIPvarGetUbGlobal(var);
-         if( SCIPisEQ(scip, lb, ub) )
+
+         /* bounds that are only epsilon-close do not determine the value of a continuous variable */
+         if( lb >= ub )
          {
             SCIP_Real fixval;
 
